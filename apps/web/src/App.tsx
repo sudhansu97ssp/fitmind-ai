@@ -22,6 +22,7 @@ import { OnboardingPage } from './features/onboarding/OnboardingPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { HealthProfilePage } from './features/health-profile/HealthProfilePage';
 import { SettingsPage } from './features/settings/SettingsPage';
+import { WeightTrackerPage } from './features/weight/WeightTrackerPage';
 import { ModuleRoadmapPage } from './features/roadmap/ModuleRoadmapPage';
 import { AdminPage } from './features/admin/AdminPage';
 
@@ -113,6 +114,7 @@ export function App() {
             >
               <Route index element={<DashboardPage />} />
               <Route path="profile" element={<HealthProfilePage />} />
+              <Route path="weight" element={<WeightTrackerPage />} />
               <Route path="settings" element={<SettingsPage />} />
               {plannedItems.map((item) => (
                 <Route

@@ -1,7 +1,7 @@
 # FitMind AI — Project Status
 
 > **Last Updated:** 2027-01-01  
-> **Current Phase:** Milestone 1 Complete (Verified Locally) — Ready for Milestone 2  
+> **Current Phase:** Milestone 2 Complete (Verified Locally) — Both Dev Servers Ready  
 > **Repository:** https://github.com/sudhansu97ssp/fitmind-ai (Private)  
 > **Policy:** No feature is marked `Complete` merely because its UI exists. A module is `Complete` only when its Mongoose schema, backend API, validation/auth/ownership checks, frontend integration, loading/empty/error states, and automated tests all pass.
 
@@ -12,9 +12,9 @@
 | Track | Status | Notes |
 | --- | --- | --- |
 | Repository & GitHub | Complete | `sudhansu97ssp/fitmind-ai` (private), `main` synced |
-| Master Specification | Reconciled | NestJS + MongoDB Atlas/Mongoose + React 19/MUI/PWA + Gemini + Render |
-| M1 Foundation & Auth | **Complete (core)** | Verified builds + Jest/RTL tests; Google OAuth callback & live Resend email require credentials |
-| M2–M9 Modules | Not Started | Planned incrementally per roadmap |
+| M1 Foundation, Auth, Users & Profile | Complete (core) | Google OAuth callback & live Resend email pending credentials |
+| M2 Health Calculations, Weight & Dashboard | **Complete** | Unit + integration tested; progress photos honestly return `503` until storage configured |
+| M3–M9 Modules | Not Started | Planned incrementally per roadmap |
 | Render Deployment | Config Ready | `render.yaml` & `.github/workflows/ci.yml` committed; not yet deployed live |
 
 ---
@@ -23,29 +23,26 @@
 
 | Milestone | Module | Verification |
 | --- | --- | --- |
-| M1 | Monorepo Foundation (`@fitmind/shared`, `@fitmind/api`, `@fitmind/web`) | `build:shared`, `typecheck`, `build:api`, `build:web` (PWA generated) all exit 0 |
-| M1 | NestJS Core Infrastructure (`env.config`, `CorrelationIdMiddleware`, `ResponseEnvelopeInterceptor`, `AllExceptionsFilter`, `ZodValidationPipe`, Helmet, CORS, Throttler, Swagger, `/api/health`, `/api/ready`) | Verified via Jest + Supertest |
-| M1 | `AuditLogs` collection & `AuditService` (with sensitive field redaction) | Active across auth/user/profile mutations |
-| M1 | `Auth` (register, login, logout, rotating refresh token cookie w/ reuse-detection family revocation, active sessions list/revoke, email verify token, forgot/reset password, suspension enforcement) | Verified via Jest + Supertest (`mongodb-memory-server`) |
-| M1 | `Users` (`GET/PATCH /me`, granular `consents`, GDPR JSON export, cascading account deletion) | Verified via Jest + Supertest (including user isolation & consent gating) |
-| M1 | `HealthProfile` & Onboarding Wizard (incl. Odisha/Indian cuisines, allergies, sleep/workout schedules, separately-consented `pregnancyOrNursing`) | Verified end-to-end (Mongoose + API + React Hook Form/Zod UI) |
-| M1 | MUI Emerald/Teal SaaS Design System & PWA Shell (Dark/Light toggle, responsive drawer, Landing, Auth suite, Onboarding, Dashboard, Health Profile, Settings, honest M2–M8 roadmap routes, Admin shell stub) | `vite build` + PWA `sw.js` + Jest/RTL (3/3 passed) |
+| M1 | Monorepo, NestJS Core, `AuditLogs`, `Auth`, `Users`, `HealthProfile` & Onboarding, MUI Emerald/Teal PWA Shell | `build` + Jest/Supertest + RTL passing |
+| M2 | Deterministic `HealthCalculationService` (BMI + reference range + limitations, Mifflin-St Jeor BMR, TDEE, safe calorie floors, macro split, age/pregnancy/low-BMI/medical safety flags, versioned snapshot history) | 6 unit tests + integration tests passing |
+| M2 | `WeightLogs` & `BodyMeasurements` (CRUD, profile weight sync, 7-day rolling average, weekly/monthly averages, plateau analysis, conservative progress scenarios, user isolation) | Jest + Supertest passing |
+| M2 | GDPR export & account deletion cascade updated for M2 collections | Verified (`version: 2` export includes weight logs, body measurements & calculation history) |
+| M2 | UI: `WeightTrackerPage` (Recharts rolling trend + target line, averages, scenarios, measurements, honest storage gate), `HealthProfilePage` deterministic metrics card, enhanced live `DashboardPage` | `vite build` + PWA + `typecheck` passing |
 
 ---
 
-## 2. Pending Modules (Milestones M2–M9)
+## 2. Pending Modules (Milestones M3–M9)
 
 | Milestone | Modules | Status |
 | --- | --- | --- |
-| M1 (External Config) | Live Google OAuth callback token exchange & live Resend email delivery | Pending Credentials |
-| M2 | `HealthCalculationService` (BMI/BMR/TDEE/macros/safety), Weight Tracker, Body Measurements, Plateau analysis, Progress photos, Dashboard metrics | Not Started |
+| M1/M2 (External Config) | Live Google OAuth callback, live Resend email delivery, private object storage for progress photos | Pending Credentials |
 | M3 | `FoodItems` (IFCT 2017/USDA), Food Tracker, custom foods/favorites/frequent, AI Diet Planner (Indian/Odisha/veg/vegan/egg/non-veg/budget) | Not Started |
-| M4 | AI Health Coach & `DailyHealthOrchestrator` (cached/fingerprint/safety/completions) | Not Started |
+| M4 | AI Health Coach & `DailyHealthOrchestrator` | Not Started |
 | M5 | Voice-based health logging & AI Food Photo Recognition | Not Started |
-| M6 | Unified `HealthTimeline` (`HealthEvents` + `OutboxEvents` + reconciliation) & Notification Engine (FCM Web Push + Render Cron Jobs) | Not Started |
-| M7 | Activity (manual + wearable adapter), Workouts, Sleep, Habits, Health Journal, Health Documents, Grocery Planner | Not Started |
+| M6 | Unified `HealthTimeline` (`HealthEvents` + `OutboxEvents`) & Notification Engine (FCM + Render Cron Jobs) | Not Started |
+| M7 | Activity (manual + wearable adapter), Workouts, Sleep, Habits, Journal, Health Documents, Grocery Planner | Not Started |
 | M8 | Analytics, Reports (PDF/CSV), full Admin Console, SaaS readiness | Not Started |
-| M9 | Security audit, Playwright E2E suite, `docs/*`, live Render deployment | Not Started |
+| M9 | Security audit, Playwright E2E suite, `docs/*`, Render production launch | Not Started |
 
 ---
 
@@ -54,10 +51,11 @@
 | Prefix | Status | Notes |
 | --- | --- | --- |
 | `GET /api/health`, `GET /api/ready` | **Complete** | Tested with Supertest |
-| `/api/v1/auth` | **Complete (core)** | Google OAuth `/google` returns honest `503 OAUTH_NOT_CONFIGURED` until creds + callback exchange are configured |
-| `/api/v1/users` | **Complete** | `/me`, `/me/consents`, `/me/export`, `DELETE /me` tested |
-| `/api/v1/health` (profile & onboarding) | **Partial (M1)** | `/profile` (`GET/PUT/PATCH`) & `/onboarding` complete; `/calculations` planned in M2 |
-| `/api/v1/weight` … `/api/v1/admin` (remaining 19 prefixes) | Not Started | Planned M2–M8 |
+| `/api/v1/auth` | **Complete (core)** | Google OAuth `/google` returns honest `503` until configured |
+| `/api/v1/users` | **Complete** | Export/delete cascades `users`, `health_profiles`, `weight_logs`, `body_measurements`, `health_calculation_snapshots` |
+| `/api/v1/health` | **Complete** | `/profile`, `/onboarding`, `/calculations`, `/calculations/recalculate`, `/calculations/history` |
+| `/api/v1/weight` | **Complete (core)** | `/logs`, `/summary`, `/measurements`; `/photos` returns honest `503 STORAGE_NOT_CONFIGURED` |
+| Remaining 18 prefixes | Not Started | Planned M3–M8 |
 
 ---
 
@@ -65,10 +63,13 @@
 
 | Collection | Status | Indexes Verified |
 | --- | --- | --- |
-| `users` | **Complete** | Unique `email`, partial unique `googleSub` (`$type: 'string'`), `status+role`, `refreshSessions.tokenHash` |
+| `users` | **Complete** | Unique `email`, partial unique `googleSub`, `status+role`, `refreshSessions.tokenHash` |
 | `health_profiles` | **Complete** | Unique `userId` |
+| `health_calculation_snapshots` | **Complete** | `userId+calculatedAt` |
+| `weight_logs` | **Complete** | `userId+loggedAt`, `userId+dateLocal` |
+| `body_measurements` | **Complete** | `userId+recordedAt` |
 | `audit_logs` | **Complete** | `createdAt`, `actorUserId+createdAt` |
-| Remaining 26 collections | Not Started | Designed in `ARCHITECTURE_PLAN.md` (M2–M8) |
+| Remaining 23+ collections | Not Started | Planned M3–M8 |
 
 ---
 
@@ -76,17 +77,12 @@
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Shared build | `npm run build:shared` | **PASS** (exit 0) |
-| API Typecheck & Build | `npm run typecheck -w @fitmind/api && npm run build:api` | **PASS** (exit 0) |
-| Web Typecheck & Build (PWA) | `npm run typecheck -w @fitmind/web && npm run build:web` | **PASS** (exit 0, `sw.js` + `manifest.webmanifest` generated) |
-| API Integration (Jest + Supertest + `mongodb-memory-server`) | `npm run test:api` | **PASS** (1 suite, **4/4 tests passed**) |
-| Web Unit/UI (Jest + React Testing Library) | `npm run test:web` | **PASS** (2 suites, **3/3 tests passed**) |
-| Playwright E2E | — | Not Started (planned M9 / post-atlas) |
-
-### Bugs Found & Fixed During Testing
-1. **MongoDB `sparse` unique index bug on `googleSub`:** Explicit `null` collided across email/password registrations causing `409 Conflict` for the 2nd user. Fixed with `default: undefined` + partial unique index (`partialFilterExpression: { googleSub: { $type: 'string' } }`).
-2. **Test env initialization order:** Lazily imported `AppModule` inside `beforeAll()` after `mongodb-memory-server` sets `process.env.MONGODB_URI`.
-3. **Missing `@testing-library/dom` peer dep:** Added explicitly to `@fitmind/web` `devDependencies`.
+| Shared build & full typecheck | `npm run build:shared && npm run typecheck` | **PASS** (exit 0) |
+| API production build | `npm run build:api` | **PASS** (exit 0) |
+| Web production build (PWA) | `npm run build:web` | **PASS** (exit 0, `sw.js` + `manifest.webmanifest`) |
+| API Unit & Integration (Jest + Supertest + `mongodb-memory-server`) | `npm run test:api` | **PASS** — **3/3 suites, 13/13 tests passed** |
+| Web UI (Jest + React Testing Library) | `npm run test:web` | **PASS** — **2/2 suites, 3/3 tests passed** |
+| Playwright E2E | — | Not Started (M9) |
 
 ---
 
@@ -94,23 +90,22 @@
 
 | Service | Purpose | Status | Notes |
 | --- | --- | --- | --- |
-| GitHub (`sudhansu97ssp/fitmind-ai`) | Source control & CI | Connected (Private) | `.github/workflows/ci.yml` added |
-| MongoDB Atlas | Production Replica Set DB | Pending Configuration | Needs `MONGODB_URI` (local tests use `mongodb-memory-server`) |
+| GitHub (`sudhansu97ssp/fitmind-ai`) | Source control & CI | Connected (Private) | `main` up to date |
+| MongoDB Atlas | Production Replica Set DB | Pending Configuration | Local dev server uses `dev-inmemory.ts` (`mongodb-memory-server`) until `MONGODB_URI` is set |
 | Google Gemini API | AI modules (M3–M7) | Pending Configuration | Needs `GEMINI_API_KEY` |
-| Email Provider (Resend) | Email verify & password reset | Abstracted / Pending Key | Currently `console_not_sent` (never fakes delivery) |
-| Google OAuth 2.0 | Social login | Pending Configuration | Hidden on Login UI until configured |
-| Firebase Cloud Messaging | Web Push (M6) | Pending Configuration | Needs Firebase project + VAPID key |
-| Private Object Storage / Cloudinary | Photos & PDFs (M2/M5/M7) | Pending Configuration | Needs provider choice & creds |
-| Render | Hosting (Static + Web + Crons) | Blueprint Ready | `render.yaml` committed; not yet deployed |
+| Email Provider (Resend) | Email verify & password reset | Pending Key | Returns `console_not_sent` honestly |
+| Google OAuth 2.0 | Social login | Pending Configuration | Hidden on login until configured |
+| Private Object Storage / Cloudinary | Progress photos, food photos, PDFs | Pending Configuration | `/api/v1/weight/photos` returns `503 STORAGE_NOT_CONFIGURED` |
+| Firebase Cloud Messaging | Web Push (M6) | Pending Configuration | Needs Firebase creds |
+| Render | Hosting (Static + Web + Crons) | Blueprint Ready | `render.yaml` committed |
 
 ---
 
 ## 7. Known Issues & Notes
 
-1. **Bundle size warning (Vite):** Initial single JS bundle is ~897 kB (279 kB gzip) due to MUI + React Router + TanStack Query. Route-level `React.lazy` code splitting should be added as M2–M4 pages land.
-2. **Recharts deprecation warning:** Installed `recharts@2.15.4` (upgrade candidate to v3 before heavy charting in M2).
-3. **`npm` install-scripts warning:** `esbuild`, `@scarf/scarf`, and `mongodb-memory-server` install scripts were skipped by npm 11 `allowScripts`; API tests still ran and downloaded/launched MongoDB cleanly.
-4. **Live Google OAuth callback:** `/api/v1/auth/google` redirect endpoint is scaffolded (honest `503` if unconfigured); full OAuth callback token exchange completes once Google creds are supplied.
+1. **Bundle size warning (Vite):** Bundle grew to ~1.37 MB (406 kB gzip) after adding Recharts — route-level `React.lazy` code splitting recommended before M3.
+2. **Recharts v2 deprecation:** Upgrade to Recharts v3 when convenient.
+3. **Ephemeral local dev DB:** Without `apps/api/.env` `MONGODB_URI`, the local dev runner uses `mongodb-memory-server` (data resets on API restart). Guarded to throw immediately if `NODE_ENV=production`.
 
 ---
 
@@ -118,5 +113,5 @@
 
 | Environment | Frontend | API | Database | Status |
 | --- | --- | --- | --- | --- |
-| Local | Vite dev `:5173` (build verified) | NestJS `:4000` (build verified) | `mongodb-memory-server` (tests pass) | Verified locally |
+| Local | `http://localhost:5173` | `http://localhost:4000` (Swagger `/api/docs`) | Ephemeral `mongodb-memory-server` | Running for local preview |
 | Production (Render) | Static Site (blueprint ready) | Web Service (blueprint ready) | MongoDB Atlas | Not Deployed |

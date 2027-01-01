@@ -1,23 +1,42 @@
-import { Body, Controller, Get, Patch, Post, Put, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Injectable,
+  NotFoundException,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Model, Types } from 'mongoose';
 import {
+  customCalorieAdjustmentSchema,
   healthProfileSchema,
   onboardingSchema,
   updateHealthProfileSchema,
+  type CustomCalorieAdjustmentInput,
+  type HealthCalculationHistoryEntry,
+  type HealthCalculationResult,
   type HealthProfileDto,
   type HealthProfileInput,
   type OnboardingInput,
   type UpdateHealthProfileInput,
 } from '@fitmind/shared';
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { CurrentUser, type AuthenticatedUser } from '../../common/decorators';
-import { ZodValidationPipe } from '../../common/zod-validation.pipe';
 import type { RequestWithContext } from '../../common/correlation-id.middleware';
+import { CurrentUser, type AuthenticatedUser } from '../../common/decorators';
 import { getIpPrefix } from '../../common/security.util';
-import { User, UserDocument } from '../users/schemas/user.schema';
+import { ZodValidationPipe } from '../../common/zod-validation.pipe';
 import { AuditService } from '../audit/audit.module';
+import { User, UserDocument } from '../users/schemas/user.schema';
+import { HealthCalculationService } from './health-calculation.service';
+import {
+  HealthCalculationSnapshot,
+  HealthCalculationSnapshotDocument,
+} from './schemas/health-calculation-snapshot.schema';
 import {
   HealthProfile,
   HealthProfileDocument,
@@ -56,7 +75,10 @@ export class HealthProfileService {
   constructor(
     @InjectModel(HealthProfile.name)
     private readonly profileModel: Model<HealthProfileDocument>,
+    @InjectModel(HealthCalculationSnapshot.name)
+    private readonly snapshotModel: Model<HealthCalculationSnapshotDocument>,
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    private readonly calcService: HealthCalculationService,
     private readonly audit: AuditService,
   ) {}
 
@@ -78,7 +100,6 @@ export class HealthProfileService {
     if (!user) throw new NotFoundException('User not found');
 
     const payload: Record<string, unknown> = { ...input };
-    // Never store separately-consented sensitive field unless user consented
     if (!user.consents?.sensitiveHealthFields) {
       delete payload.pregnancyOrNursing;
     }
@@ -106,6 +127,18 @@ export class HealthProfileService {
           },
         },
       );
+    }
+
+    // Store deterministic calculation snapshot whenever full metrics exist
+    if (
+      doc.dateOfBirth &&
+      doc.heightCm &&
+      doc.currentWeightKg &&
+      doc.targetWeightKg &&
+      doc.biologicalSex &&
+      doc.activityLevel
+    ) {
+      await this.computeAndStoreSnapshot(userId, doc);
     }
 
     await this.audit.record({
@@ -142,9 +175,97 @@ export class HealthProfileService {
 
     return this.upsertProfile(userId, input.profile, meta, true);
   }
+
+  async getCalculations(
+    userId: string,
+    targetCaloriesOverride?: number | null,
+    persistSnapshot = false,
+  ): Promise<HealthCalculationResult | null> {
+    const profile = await this.profileModel.findOne({
+      userId: new Types.ObjectId(userId),
+    });
+    if (!profile) return null;
+
+    if (persistSnapshot) {
+      return this.computeAndStoreSnapshot(userId, profile, targetCaloriesOverride);
+    }
+
+    return this.calcService.calculate({
+      dateOfBirth: profile.dateOfBirth,
+      biologicalSex: profile.biologicalSex,
+      heightCm: profile.heightCm,
+      currentWeightKg: profile.currentWeightKg,
+      targetWeightKg: profile.targetWeightKg,
+      activityLevel: profile.activityLevel,
+      goals: profile.goals,
+      pregnancyOrNursing: profile.pregnancyOrNursing,
+      healthConsiderations: profile.healthConsiderations,
+      targetCaloriesOverride,
+    });
+  }
+
+  async getCalculationHistory(
+    userId: string,
+    limit = 30,
+  ): Promise<HealthCalculationHistoryEntry[]> {
+    const docs = await this.snapshotModel
+      .find({ userId: new Types.ObjectId(userId) })
+      .sort({ calculatedAt: -1 })
+      .limit(Math.min(Math.max(1, limit), 100))
+      .lean();
+
+    return docs.map((d) => ({
+      id: d._id.toString(),
+      version: d.version,
+      bmi: d.bmi,
+      bmiCategory: d.bmiCategory,
+      bmrKcal: d.bmrKcal,
+      tdeeKcal: d.tdeeKcal,
+      targetKcal: d.targetKcal,
+      weightKg: d.weightKg,
+      heightCm: d.heightCm,
+      calculatedAt: d.calculatedAt.toISOString(),
+    }));
+  }
+
+  private async computeAndStoreSnapshot(
+    userId: string,
+    profile: HealthProfileDocument,
+    targetCaloriesOverride?: number | null,
+  ): Promise<HealthCalculationResult> {
+    const result = this.calcService.calculate({
+      dateOfBirth: profile.dateOfBirth,
+      biologicalSex: profile.biologicalSex,
+      heightCm: profile.heightCm,
+      currentWeightKg: profile.currentWeightKg,
+      targetWeightKg: profile.targetWeightKg,
+      activityLevel: profile.activityLevel,
+      goals: profile.goals,
+      pregnancyOrNursing: profile.pregnancyOrNursing,
+      healthConsiderations: profile.healthConsiderations,
+      targetCaloriesOverride,
+    });
+
+    await this.snapshotModel.create({
+      userId: new Types.ObjectId(userId),
+      version: result.version,
+      bmi: result.bmi.value,
+      bmiCategory: result.bmi.category,
+      bmrKcal: result.bmr.valueKcal,
+      tdeeKcal: result.tdee.valueKcal,
+      targetKcal: result.calories.targetKcal,
+      weightKg: result.inputs.weightKg,
+      heightCm: result.inputs.heightCm,
+      inputsSnapshot: result.inputs,
+      calculatedAt: new Date(result.calculatedAt),
+      schemaVersion: 1,
+    });
+
+    return result;
+  }
 }
 
-@ApiTags('Health Profile')
+@ApiTags('Health Profile & Calculations')
 @ApiBearerAuth()
 @Controller('api/v1/health')
 export class HealthProfileController {
@@ -194,5 +315,31 @@ export class HealthProfileController {
       ipPrefix: getIpPrefix(req.ip),
       correlationId: req.correlationId ?? 'unknown',
     });
+  }
+
+  @Get('calculations')
+  @ApiOperation({ summary: 'Get deterministic BMI, BMR, TDEE, calorie/macro targets & safety flags' })
+  getCalculations(@CurrentUser() user: AuthenticatedUser) {
+    return this.service.getCalculations(user.id);
+  }
+
+  @Post('calculations/recalculate')
+  @ApiOperation({ summary: 'Recalculate and persist a versioned calculation snapshot' })
+  recalculate(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body(new ZodValidationPipe(customCalorieAdjustmentSchema))
+    body: CustomCalorieAdjustmentInput,
+  ) {
+    return this.service.getCalculations(user.id, body.targetCaloriesOverride, true);
+  }
+
+  @Get('calculations/history')
+  @ApiOperation({ summary: 'Get historical BMI/BMR/TDEE calculation snapshots' })
+  history(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query('limit') limit?: string,
+  ) {
+    const n = limit ? Number(limit) : 30;
+    return this.service.getCalculationHistory(user.id, Number.isFinite(n) ? n : 30);
   }
 }

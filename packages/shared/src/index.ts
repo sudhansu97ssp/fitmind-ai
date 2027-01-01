@@ -281,7 +281,7 @@ export interface AppNavItem {
 export const FITMIND_NAV_ITEMS: AppNavItem[] = [
   { key: 'dashboard', label: 'Dashboard', path: '/app', milestone: 'M1', implemented: true, group: 'core', description: 'Personal health workspace & readiness hub' },
   { key: 'profile', label: 'Health Profile', path: '/app/profile', milestone: 'M1', implemented: true, group: 'core', description: 'Profile, goals, cuisines, allergies & preferences' },
-  { key: 'weight', label: 'Weight Tracker', path: '/app/weight', milestone: 'M2', implemented: false, group: 'core', description: 'Daily weight logs, trend charts, body measurements & plateau analysis' },
+  { key: 'weight', label: 'Weight Tracker', path: '/app/weight', milestone: 'M2', implemented: true, group: 'core', description: 'Daily weight logs, trend charts, body measurements & plateau analysis' },
   { key: 'diet', label: 'AI Diet Planner', path: '/app/diet', milestone: 'M3', implemented: false, group: 'nutrition', description: 'Personalized Indian/Odisha & budget-aware meal plans' },
   { key: 'food', label: 'Food Tracker', path: '/app/food', milestone: 'M3', implemented: false, group: 'nutrition', description: 'Food search, calorie & macro logs, custom recipes & photo recognition' },
   { key: 'water', label: 'Water Tracker', path: '/app/water', milestone: 'M3', implemented: false, group: 'nutrition', description: 'Hydration targets, quick-add logging & weekly history' },
@@ -299,3 +299,5 @@ export const FITMIND_NAV_ITEMS: AppNavItem[] = [
   { key: 'notifications', label: 'Notifications', path: '/app/notifications', milestone: 'M6', implemented: false, group: 'system', description: 'FCM Web Push, quiet hours, timezone & reminder history' },
   { key: 'settings', label: 'Settings', path: '/app/settings', milestone: 'M1', implemented: true, group: 'system', description: 'Theme, active sessions, privacy consents, data export & deletion' },
 ];
+
+export * from './m2';

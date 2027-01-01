@@ -1,9 +1,6 @@
-import {
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import { type Connection, Model, Types } from 'mongoose';
 import type {
   AuthUserDto,
   Consents,
@@ -45,6 +42,7 @@ export class UsersService {
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     @InjectModel(HealthProfile.name)
     private readonly profileModel: Model<HealthProfileDocument>,
+    @InjectConnection() private readonly connection: Connection,
     private readonly audit: AuditService,
   ) {}
 
@@ -139,9 +137,13 @@ export class UsersService {
     const user = await this.userModel.findById(userId);
     if (!user) throw new NotFoundException('User not found');
 
-    const profile = await this.profileModel
-      .findOne({ userId: new Types.ObjectId(userId) })
-      .lean();
+    const oid = new Types.ObjectId(userId);
+    const [profile, weightLogs, bodyMeasurements, calcSnapshots] = await Promise.all([
+      this.profileModel.findOne({ userId: oid }).lean(),
+      this.connection.collection('weight_logs').find({ userId: oid }).sort({ loggedAt: -1 }).toArray(),
+      this.connection.collection('body_measurements').find({ userId: oid }).sort({ recordedAt: -1 }).toArray(),
+      this.connection.collection('health_calculation_snapshots').find({ userId: oid }).sort({ calculatedAt: -1 }).toArray(),
+    ]);
 
     await this.audit.record({
       actorUserId: userId,
@@ -154,11 +156,14 @@ export class UsersService {
 
     return {
       exportedAt: new Date().toISOString(),
-      version: 1,
+      version: 2,
       account: toAuthUserDto(user),
       healthProfile: profile
         ? { ...profile, _id: profile._id.toString(), userId: profile.userId.toString() }
         : null,
+      weightLogs,
+      bodyMeasurements,
+      calculationHistory: calcSnapshots,
     };
   }
 
@@ -167,7 +172,12 @@ export class UsersService {
     meta: { ipPrefix: string; correlationId: string },
   ): Promise<{ deleted: true }> {
     const oid = new Types.ObjectId(userId);
-    await this.profileModel.deleteOne({ userId: oid });
+    await Promise.all([
+      this.profileModel.deleteOne({ userId: oid }),
+      this.connection.collection('weight_logs').deleteMany({ userId: oid }),
+      this.connection.collection('body_measurements').deleteMany({ userId: oid }),
+      this.connection.collection('health_calculation_snapshots').deleteMany({ userId: oid }),
+    ]);
     const res = await this.userModel.deleteOne({ _id: oid });
     if (res.deletedCount === 0) {
       throw new NotFoundException('User not found');

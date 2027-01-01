@@ -6,6 +6,7 @@ import {
   CardContent,
   Chip,
   Grid,
+  LinearProgress,
   Skeleton,
   Stack,
   Typography,
@@ -14,17 +15,28 @@ import {
 } from '@mui/material';
 import {
   ArrowForwardOutlined,
-  CheckCircleOutlineOutlined,
+  LocalFireDepartmentOutlined,
+  MonitorWeightOutlined,
   PersonOutlineOutlined,
-  SecurityOutlined,
+  ScaleOutlined,
   SettingsOutlined,
 } from '@mui/icons-material';
 import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
 import {
+  Area,
+  AreaChart,
+  ResponsiveContainer,
+  Tooltip as RechartsTooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
   FITMIND_NAV_ITEMS,
   type ApiSuccessResponse,
+  type HealthCalculationResult,
   type HealthProfileDto,
+  type WeightSummaryDto,
 } from '@fitmind/shared';
 import { PageHeader } from '../../components/PageHeader';
 import { apiClient } from '../../lib/api';
@@ -38,24 +50,31 @@ export function DashboardPage() {
 
   const profileQuery = useQuery({
     queryKey: ['health-profile'],
-    queryFn: async () => {
-      const res = await apiClient.get<ApiSuccessResponse<HealthProfileDto | null>>(
-        '/api/v1/health/profile',
-      );
-      return res.data.data;
-    },
+    queryFn: async () =>
+      (await apiClient.get<ApiSuccessResponse<HealthProfileDto | null>>('/api/v1/health/profile'))
+        .data.data,
   });
 
-  const healthQuery = useQuery({
-    queryKey: ['api-ready'],
-    queryFn: async () => {
-      const res = await apiClient.get<{ status: string; database: string }>('/api/ready');
-      return res.data;
-    },
-    staleTime: 30_000,
+  const calcQuery = useQuery({
+    queryKey: ['health-calculations'],
+    queryFn: async () =>
+      (
+        await apiClient.get<ApiSuccessResponse<HealthCalculationResult | null>>(
+          '/api/v1/health/calculations',
+        )
+      ).data.data,
+  });
+
+  const weightQuery = useQuery({
+    queryKey: ['weight-summary'],
+    queryFn: async () =>
+      (await apiClient.get<ApiSuccessResponse<WeightSummaryDto>>('/api/v1/weight/summary')).data
+        .data,
   });
 
   const profile = profileQuery.data;
+  const calc = calcQuery.data;
+  const weight = weightQuery.data;
   const activeCount = FITMIND_NAV_ITEMS.filter((i) => i.implemented).length;
   const totalCount = FITMIND_NAV_ITEMS.length;
 
@@ -64,14 +83,12 @@ export function DashboardPage() {
       const res = await apiClient.post<ApiSuccessResponse<{ emailSent: boolean }>>(
         '/api/v1/auth/resend-verification',
       );
-      if (res.data.data.emailSent) {
-        showToast('Verification email sent!', 'success');
-      } else {
-        showToast(
-          'Email provider is not yet configured on this server (see PROJECT_STATUS.md).',
-          'warning',
-        );
-      }
+      showToast(
+        res.data.data.emailSent
+          ? 'Verification email sent!'
+          : 'Email provider is not yet configured on this server.',
+        res.data.data.emailSent ? 'success' : 'warning',
+      );
     } catch {
       showToast('Could not send verification email right now.', 'error');
     }
@@ -81,7 +98,7 @@ export function DashboardPage() {
     <Box>
       <PageHeader
         title={`Welcome, ${user?.name?.split(' ')[0] ?? 'there'}`}
-        subtitle="Your real-time FitMind AI workspace. Every metric shown here comes directly from your account database — zero mock or placeholder numbers."
+        subtitle="Your live FitMind AI health command center — all values come deterministically from your MongoDB records."
         badge={
           <Chip
             size="small"
@@ -93,11 +110,11 @@ export function DashboardPage() {
         action={
           <Button
             component={RouterLink}
-            to={profile ? '/app/profile' : '/onboarding'}
+            to={profile ? '/app/weight' : '/onboarding'}
             variant="contained"
             endIcon={<ArrowForwardOutlined fontSize="small" />}
           >
-            {profile ? 'Edit profile' : 'Complete onboarding'}
+            {profile ? 'Log weight' : 'Complete onboarding'}
           </Button>
         }
       />
@@ -112,7 +129,7 @@ export function DashboardPage() {
               </Button>
             }
           >
-            Your email address is not yet verified. Email delivery requires configuring `RESEND_API_KEY` in production.
+            Your email is unverified. Live email delivery requires configuring <code>RESEND_API_KEY</code>.
           </Alert>
         )}
 
@@ -125,173 +142,278 @@ export function DashboardPage() {
               </Button>
             }
           >
-            Complete your health profile onboarding to unlock deterministic BMI/BMR/TDEE calculations (M2) and personalized AI diet plans (M3).
+            Complete onboarding to unlock deterministic BMI, Mifflin-St Jeor BMR, TDEE, and safe macro targets.
           </Alert>
         )}
 
+        {/* Deterministic KPI Cards */}
         <Grid container spacing={2.5}>
-          <Grid item xs={12} md={4}>
+          <Grid item xs={12} sm={6} md={3}>
             <Card sx={{ height: '100%' }}>
-              <CardContent sx={{ p: 3 }}>
-                <Typography variant="overline" color="text.secondary" fontWeight={700}>
-                  Account Status
-                </Typography>
-                <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1, mb: 1.5 }}>
-                  <CheckCircleOutlineOutlined color="primary" fontSize="small" />
-                  <Typography variant="h6">Authenticated</Typography>
-                </Stack>
-                <Typography variant="body2" color="text.secondary">
-                  Role: <strong>{user?.role}</strong> · Plan: <strong>{user?.planTier}</strong>
-                </Typography>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
-                  Rotating HttpOnly refresh sessions active.
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-
-          <Grid item xs={12} md={4}>
-            <Card sx={{ height: '100%' }}>
-              <CardContent sx={{ p: 3 }}>
-                <Typography variant="overline" color="text.secondary" fontWeight={700}>
-                  Health Profile
-                </Typography>
-                {profileQuery.isLoading ? (
-                  <Skeleton variant="text" height={40} />
-                ) : profile ? (
-                  <>
-                    <Typography variant="h6" sx={{ mt: 1, mb: 1 }} className="tabular-nums">
-                      {profile.currentWeightKg} kg → {profile.targetWeightKg} kg
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      {profile.dietaryPreference.replace('_', ' ')} · {profile.heightCm} cm ·{' '}
-                      {profile.preferredCuisines.join(', ')}
-                    </Typography>
-                  </>
-                ) : (
-                  <>
-                    <Typography variant="h6" sx={{ mt: 1, mb: 1 }}>
-                      Not completed
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      No profile record stored in MongoDB yet.
-                    </Typography>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
-
-          <Grid item xs={12} md={4}>
-            <Card sx={{ height: '100%' }}>
-              <CardContent sx={{ p: 3 }}>
-                <Typography variant="overline" color="text.secondary" fontWeight={700}>
-                  Backend & Database
-                </Typography>
-                {healthQuery.isLoading ? (
-                  <Skeleton variant="text" height={40} />
-                ) : healthQuery.isError ? (
-                  <Typography variant="h6" color="error.main" sx={{ mt: 1 }}>
-                    Unreachable
+              <CardContent sx={{ p: 2.75 }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center">
+                  <Typography variant="overline" color="text.secondary" fontWeight={700}>
+                    BMI
                   </Typography>
-                ) : (
+                  <MonitorWeightOutlined fontSize="small" color="primary" />
+                </Stack>
+                {calcQuery.isLoading ? (
+                  <Skeleton height={42} width="55%" />
+                ) : calc ? (
                   <>
-                    <Typography variant="h6" color="primary.main" sx={{ mt: 1, mb: 1 }}>
-                      {healthQuery.data?.status === 'ready' ? 'Ready' : 'Degraded'}
+                    <Typography variant="h4" className="tabular-nums" sx={{ mt: 0.5 }}>
+                      {calc.bmi.value}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      MongoDB: <strong>{healthQuery.data?.database ?? 'unknown'}</strong>
+                    <Typography variant="caption" color="text.secondary">
+                      {calc.bmi.label} · {calc.bmi.healthyRangeMinKg}–{calc.bmi.healthyRangeMaxKg} kg
                     </Typography>
                   </>
+                ) : (
+                  <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>
+                    —
+                  </Typography>
                 )}
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
-                  Live probe via <code>GET /api/ready</code>
-                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+
+          <Grid item xs={12} sm={6} md={3}>
+            <Card sx={{ height: '100%' }}>
+              <CardContent sx={{ p: 2.75 }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center">
+                  <Typography variant="overline" color="text.secondary" fontWeight={700}>
+                    Daily Target
+                  </Typography>
+                  <LocalFireDepartmentOutlined fontSize="small" color="primary" />
+                </Stack>
+                {calcQuery.isLoading ? (
+                  <Skeleton height={42} width="65%" />
+                ) : calc ? (
+                  <>
+                    <Typography variant="h4" className="tabular-nums" sx={{ mt: 0.5 }}>
+                      {calc.calories.targetKcal}
+                      <Typography component="span" variant="body2" color="text.secondary">
+                        {' '}kcal
+                      </Typography>
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      TDEE {calc.tdee.valueKcal} · BMR {calc.bmr.valueKcal}
+                    </Typography>
+                  </>
+                ) : (
+                  <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>
+                    —
+                  </Typography>
+                )}
+              </CardContent>
+            </Card>
+          </Grid>
+
+          <Grid item xs={12} sm={6} md={3}>
+            <Card sx={{ height: '100%' }}>
+              <CardContent sx={{ p: 2.75 }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center">
+                  <Typography variant="overline" color="text.secondary" fontWeight={700}>
+                    Protein Target
+                  </Typography>
+                  <Chip size="small" label={calc ? `${calc.macros.proteinPct}%` : '—'} />
+                </Stack>
+                {calcQuery.isLoading ? (
+                  <Skeleton height={42} width="55%" />
+                ) : calc ? (
+                  <>
+                    <Typography variant="h4" className="tabular-nums" sx={{ mt: 0.5 }}>
+                      {calc.macros.proteinG}
+                      <Typography component="span" variant="body2" color="text.secondary">
+                        {' '}g
+                      </Typography>
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      C {calc.macros.carbsG}g · F {calc.macros.fatG}g · Fibre {calc.macros.fiberG}g
+                    </Typography>
+                  </>
+                ) : (
+                  <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>
+                    —
+                  </Typography>
+                )}
+              </CardContent>
+            </Card>
+          </Grid>
+
+          <Grid item xs={12} sm={6} md={3}>
+            <Card sx={{ height: '100%' }}>
+              <CardContent sx={{ p: 2.75 }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center">
+                  <Typography variant="overline" color="text.secondary" fontWeight={700}>
+                    Weight Progress
+                  </Typography>
+                  <ScaleOutlined fontSize="small" color="secondary" />
+                </Stack>
+                {weightQuery.isLoading ? (
+                  <Skeleton height={42} width="65%" />
+                ) : weight?.currentWeightKg != null ? (
+                  <>
+                    <Typography variant="h4" className="tabular-nums" sx={{ mt: 0.5 }}>
+                      {weight.currentWeightKg}
+                      <Typography component="span" variant="body2" color="text.secondary">
+                        {' '}kg
+                      </Typography>
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Target {weight.targetWeightKg ?? '—'} kg
+                      {weight.goalCompletionPct != null ? ` · ${weight.goalCompletionPct}% done` : ''}
+                    </Typography>
+                  </>
+                ) : (
+                  <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>
+                    —
+                  </Typography>
+                )}
               </CardContent>
             </Card>
           </Grid>
         </Grid>
 
-        <Card>
-          <CardContent sx={{ p: 3 }}>
-            <Typography variant="h6" sx={{ mb: 0.5 }}>
-              Active M1 Actions
-            </Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
-              Every action below is wired end-to-end to the NestJS API and MongoDB.
-            </Typography>
-            <Grid container spacing={2}>
-              <Grid item xs={12} sm={6}>
-                <Box
-                  component={RouterLink}
-                  to="/app/profile"
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 2,
-                    p: 2,
-                    borderRadius: 3,
-                    textDecoration: 'none',
-                    color: 'inherit',
-                    border: `1px solid ${theme.palette.divider}`,
-                    '&:hover': {
-                      borderColor: 'primary.main',
-                      bgcolor: alpha(theme.palette.primary.main, 0.04),
-                    },
-                  }}
-                >
-                  <PersonOutlineOutlined color="primary" />
+        {/* Trend Sparkline + Quick Actions */}
+        <Grid container spacing={2.5}>
+          <Grid item xs={12} md={7}>
+            <Card sx={{ height: '100%' }}>
+              <CardContent sx={{ p: 3 }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
                   <Box>
-                    <Typography variant="subtitle2">Health Profile</Typography>
+                    <Typography variant="h6">Weight Rolling Trend</Typography>
                     <Typography variant="caption" color="text.secondary">
-                      Update goals, cuisines (incl. Odisha), allergies & schedule
+                      {weight?.plateau.message}
                     </Typography>
                   </Box>
-                </Box>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Box
-                  component={RouterLink}
-                  to="/app/settings"
-                  sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 2,
-                    p: 2,
-                    borderRadius: 3,
-                    textDecoration: 'none',
-                    color: 'inherit',
-                    border: `1px solid ${theme.palette.divider}`,
-                    '&:hover': {
-                      borderColor: 'secondary.main',
-                      bgcolor: alpha(theme.palette.secondary.main, 0.04),
-                    },
-                  }}
-                >
-                  <SettingsOutlined color="secondary" />
-                  <Box>
-                    <Typography variant="subtitle2">Sessions, Privacy & Export</Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Manage devices, AI consents, JSON data export & account deletion
-                    </Typography>
+                  <Button component={RouterLink} to="/app/weight" size="small">
+                    Open tracker
+                  </Button>
+                </Stack>
+                {weight?.trend?.length ? (
+                  <Box sx={{ width: '100%', height: 220 }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={weight.trend.slice(-21)}>
+                        <defs>
+                          <linearGradient id="fmGrad" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="5%" stopColor={theme.palette.primary.main} stopOpacity={0.3} />
+                            <stop offset="95%" stopColor={theme.palette.primary.main} stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <XAxis dataKey="dateLocal" stroke={theme.palette.text.secondary} fontSize={11} />
+                        <YAxis domain={['auto', 'auto']} stroke={theme.palette.text.secondary} fontSize={11} />
+                        <RechartsTooltip
+                          contentStyle={{
+                            backgroundColor: theme.palette.background.paper,
+                            borderColor: theme.palette.divider,
+                            borderRadius: 10,
+                          }}
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="movingAvg7d"
+                          name="7d avg (kg)"
+                          stroke={theme.palette.primary.main}
+                          strokeWidth={2.5}
+                          fill="url(#fmGrad)"
+                        />
+                      </AreaChart>
+                    </ResponsiveContainer>
                   </Box>
-                </Box>
-              </Grid>
-            </Grid>
-          </CardContent>
-        </Card>
+                ) : (
+                  <Alert severity="info">
+                    No weight logs yet. Log your first entry in <strong>Weight Tracker</strong> to visualize your trend.
+                  </Alert>
+                )}
+              </CardContent>
+            </Card>
+          </Grid>
 
-        <Card>
-          <CardContent sx={{ p: 3 }}>
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-              <SecurityOutlined fontSize="small" color="secondary" />
-              <Typography variant="h6">Next Milestone: M2 — Health Calculations & Weight Tracker</Typography>
-            </Stack>
-            <Typography variant="body2" color="text.secondary">
-              Coming next: deterministic BMI, Mifflin-St Jeor BMR, TDEE, safe calorie targets, weight logs, trend/plateau analysis, and body measurements.
-            </Typography>
-          </CardContent>
-        </Card>
+          <Grid item xs={12} md={5}>
+            <Card sx={{ height: '100%' }}>
+              <CardContent sx={{ p: 3 }}>
+                <Typography variant="h6" sx={{ mb: 2 }}>
+                  Quick Actions & Macro Split
+                </Typography>
+                {calc && (
+                  <Stack spacing={1.25} sx={{ mb: 3 }}>
+                    {[
+                      { label: 'Protein', pct: calc.macros.proteinPct, g: calc.macros.proteinG, color: 'primary' as const },
+                      { label: 'Carbs', pct: calc.macros.carbsPct, g: calc.macros.carbsG, color: 'secondary' as const },
+                      { label: 'Fats', pct: calc.macros.fatPct, g: calc.macros.fatG, color: 'warning' as const },
+                    ].map((m) => (
+                      <Box key={m.label}>
+                        <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.4 }}>
+                          <Typography variant="caption" fontWeight={600}>
+                            {m.label}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary" className="tabular-nums">
+                            {m.g}g ({m.pct}%)
+                          </Typography>
+                        </Stack>
+                        <LinearProgress
+                          variant="determinate"
+                          value={Math.min(100, m.pct)}
+                          color={m.color}
+                          sx={{ height: 6, borderRadius: 999 }}
+                        />
+                      </Box>
+                    ))}
+                  </Stack>
+                )}
+                <Stack spacing={1.25}>
+                  {[
+                    { to: '/app/weight', icon: <ScaleOutlined color="primary" />, title: 'Weight & Body Tracker', desc: 'Logs, plateau analysis & measurements' },
+                    { to: '/app/profile', icon: <PersonOutlineOutlined color="secondary" />, title: 'Health Profile & Calculations', desc: 'BMI, BMR, TDEE, Odisha cuisine & safety flags' },
+                    { to: '/app/settings', icon: <SettingsOutlined color="action" />, title: 'Sessions & Privacy', desc: 'Device revoke, consents & GDPR export' },
+                  ].map((action) => (
+                    <Box
+                      key={action.to}
+                      component={RouterLink}
+                      to={action.to}
+                      sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 1.5,
+                        p: 1.5,
+                        borderRadius: 2.5,
+                        textDecoration: 'none',
+                        color: 'inherit',
+                        border: `1px solid ${theme.palette.divider}`,
+                        '&:hover': {
+                          borderColor: 'primary.main',
+                          bgcolor: alpha(theme.palette.primary.main, 0.04),
+                        },
+                      }}
+                    >
+                      {action.icon}
+                      <Box>
+                        <Typography variant="subtitle2">{action.title}</Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {action.desc}
+                        </Typography>
+                      </Box>
+                    </Box>
+                  ))}
+                </Stack>
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
+
+        {calc && calc.safetyFlags.length > 0 && (
+          <Stack spacing={1}>
+            {calc.safetyFlags.map((flag) => (
+              <Alert
+                key={flag.code}
+                severity={flag.severity === 'caution' ? 'error' : flag.severity === 'warning' ? 'warning' : 'info'}
+              >
+                {flag.message}
+              </Alert>
+            ))}
+          </Stack>
+        )}
       </Stack>
     </Box>
   );

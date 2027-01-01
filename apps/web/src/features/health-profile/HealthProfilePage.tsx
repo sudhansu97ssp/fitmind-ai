@@ -21,6 +21,7 @@ import {
   healthProfileSchema,
   type ApiSuccessResponse,
   type CuisinePreference,
+  type HealthCalculationResult,
   type HealthGoal,
   type HealthProfileDto,
   type HealthProfileInput,
@@ -67,6 +68,16 @@ export function HealthProfilePage() {
       );
       return res.data.data;
     },
+  });
+
+  const calcQuery = useQuery({
+    queryKey: ['health-calculations'],
+    queryFn: async () =>
+      (
+        await apiClient.get<ApiSuccessResponse<HealthCalculationResult | null>>(
+          '/api/v1/health/calculations',
+        )
+      ).data.data,
   });
 
   const {
@@ -138,8 +149,10 @@ export function HealthProfilePage() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(['health-profile'], data);
+      queryClient.invalidateQueries({ queryKey: ['health-calculations'] });
+      queryClient.invalidateQueries({ queryKey: ['weight-summary'] });
       setSaveError(null);
-      showToast('Health profile saved to database', 'success');
+      showToast('Health profile saved & metrics recalculated', 'success');
     },
     onError: (err) => {
       setSaveError(getApiErrorMessage(err, 'Could not save profile'));
@@ -178,6 +191,87 @@ export function HealthProfilePage() {
         title="Health Profile"
         subtitle="Manage your body metrics, goals, dietary preferences, Odisha/Indian cuisine tastes, allergies, and daily schedule."
       />
+
+      {calcQuery.data && (
+        <Card sx={{ mb: 3 }}>
+          <CardContent sx={{ p: { xs: 2.5, sm: 3.5 } }}>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              justifyContent="space-between"
+              alignItems={{ xs: 'flex-start', sm: 'center' }}
+              spacing={1}
+              sx={{ mb: 2 }}
+            >
+              <Typography variant="h6">Deterministic Health Calculations</Typography>
+              <Chip
+                size="small"
+                variant="outlined"
+                color="primary"
+                label={`Engine ${calcQuery.data.version}`}
+              />
+            </Stack>
+            <Grid container spacing={2} sx={{ mb: 2 }}>
+              <Grid item xs={6} sm={3}>
+                <Typography variant="caption" color="text.secondary">
+                  BMI ({calcQuery.data.bmi.label})
+                </Typography>
+                <Typography variant="h5" className="tabular-nums">
+                  {calcQuery.data.bmi.value}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Ref: {calcQuery.data.bmi.healthyRangeMinKg}–{calcQuery.data.bmi.healthyRangeMaxKg} kg
+                </Typography>
+              </Grid>
+              <Grid item xs={6} sm={3}>
+                <Typography variant="caption" color="text.secondary">
+                  BMR (Mifflin-St Jeor)
+                </Typography>
+                <Typography variant="h5" className="tabular-nums">
+                  {calcQuery.data.bmr.valueKcal} kcal
+                </Typography>
+              </Grid>
+              <Grid item xs={6} sm={3}>
+                <Typography variant="caption" color="text.secondary">
+                  TDEE (×{calcQuery.data.tdee.activityMultiplier})
+                </Typography>
+                <Typography variant="h5" className="tabular-nums">
+                  {calcQuery.data.tdee.valueKcal} kcal
+                </Typography>
+              </Grid>
+              <Grid item xs={6} sm={3}>
+                <Typography variant="caption" color="text.secondary">
+                  Target Calories
+                </Typography>
+                <Typography variant="h5" color="primary.main" className="tabular-nums">
+                  {calcQuery.data.calories.targetKcal} kcal
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  P {calcQuery.data.macros.proteinG}g · C {calcQuery.data.macros.carbsG}g · F {calcQuery.data.macros.fatG}g
+                </Typography>
+              </Grid>
+            </Grid>
+            <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
+              <strong>BMI Limitation:</strong> {calcQuery.data.bmi.limitations}
+            </Typography>
+            <Stack spacing={1}>
+              {calcQuery.data.safetyFlags.map((flag) => (
+                <Alert
+                  key={flag.code}
+                  severity={
+                    flag.severity === 'caution'
+                      ? 'error'
+                      : flag.severity === 'warning'
+                        ? 'warning'
+                        : 'info'
+                  }
+                >
+                  {flag.message}
+                </Alert>
+              ))}
+            </Stack>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardContent sx={{ p: { xs: 3, sm: 4 } }}>

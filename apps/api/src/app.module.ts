@@ -13,6 +13,7 @@ import { AuditModule } from './modules/audit/audit.module';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health';
+import { WeightModule } from './modules/weight/weight.module';
 import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
 
 @Module({
@@ -45,6 +46,7 @@ import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
     HealthCheckModule,
     AuthModule,
     HealthModule,
+    WeightModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

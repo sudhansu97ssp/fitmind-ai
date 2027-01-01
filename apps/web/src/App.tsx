@@ -32,6 +32,7 @@ import { HealthTimelinePage } from './features/timeline/HealthTimelinePage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
 import { ActivityPage, SleepPage, WorkoutsPage } from './features/wellness/MovementPages';
 import { DocumentsPage, GroceryPage, HabitsPage, JournalPage } from './features/wellness/WellnessPages';
+import { ReportsPage } from './features/reports/ReportsPage';
 import { ModuleRoadmapPage } from './features/roadmap/ModuleRoadmapPage';
 import { AdminPage } from './features/admin/AdminPage';
 
@@ -138,6 +139,7 @@ export function App() {
               <Route path="journal" element={<JournalPage />} />
               <Route path="grocery" element={<GroceryPage />} />
               <Route path="documents" element={<DocumentsPage />} />
+              <Route path="reports" element={<ReportsPage />} />
               <Route path="settings" element={<SettingsPage />} />
               {plannedItems.map((item) => (
                 <Route

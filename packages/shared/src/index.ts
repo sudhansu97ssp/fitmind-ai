@@ -240,7 +240,7 @@ export const FITMIND_NAV_ITEMS: AppNavItem[] = [
   { key: 'journal', label: 'Health Journal', path: '/app/journal', milestone: 'M7', implemented: true, group: 'tracking', description: 'Mood, energy, stress, hunger & daily notes' },
   { key: 'grocery', label: 'Grocery Planner', path: '/app/grocery', milestone: 'M7', implemented: true, group: 'nutrition', description: 'Shopping lists, categories, recipes, inventory & budget' },
   { key: 'documents', label: 'Health Documents', path: '/app/documents', milestone: 'M7', implemented: true, group: 'tracking', description: 'Private medical PDFs, AI lab extraction & doctor questions' },
-  { key: 'reports', label: 'Reports & Analytics', path: '/app/reports', milestone: 'M8', implemented: false, group: 'system', description: 'Daily, weekly & monthly reports with PDF/CSV export' },
+  { key: 'reports', label: 'Reports & Analytics', path: '/app/reports', milestone: 'M8', implemented: true, group: 'system', description: 'Daily, weekly & monthly reports with PDF/CSV export' },
   { key: 'notifications', label: 'Notifications', path: '/app/notifications', milestone: 'M6', implemented: true, group: 'system', description: 'FCM Web Push, quiet hours, timezone & reminder history' },
   { key: 'settings', label: 'Settings', path: '/app/settings', milestone: 'M1', implemented: true, group: 'system', description: 'Theme, active sessions, privacy consents, data export & deletion' },
 ];

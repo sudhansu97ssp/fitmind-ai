@@ -30,6 +30,8 @@ import { MovementModule } from './modules/activity/activity.module';
 import { HabitsJournalModule } from './modules/habits-journal/habits-journal.module';
 import { GroceryModule } from './modules/grocery/grocery.module';
 import { DocumentsModule } from './modules/documents/documents.module';
+import { ReportsModule } from './modules/reports/reports.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
 
 @Module({
@@ -79,6 +81,8 @@ import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
     HabitsJournalModule,
     GroceryModule,
     DocumentsModule,
+    ReportsModule,
+    AdminModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

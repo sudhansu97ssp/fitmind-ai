@@ -277,7 +277,7 @@ export function AppShell() {
               {user?.name ?? 'Member'}
             </Typography>
             <Typography variant="caption" color="text.secondary" noWrap display="block">
-              {user?.planTier === 'premium' ? 'Premium Plan' : 'Free Plan'} · M7
+              {user?.planTier === 'premium' ? 'Premium Plan' : 'Free Plan'} · M9
             </Typography>
           </Box>
         </Stack>
@@ -340,7 +340,7 @@ export function AppShell() {
                 <Chip
                   size="small"
                   variant="outlined"
-                  label="Milestone 7 · Full Wellness Suite"
+                  label="19/19 Modules Live · FitMind AI"
                   sx={{
                     borderColor: alpha(theme.palette.primary.main, 0.35),
                     color: 'primary.main',

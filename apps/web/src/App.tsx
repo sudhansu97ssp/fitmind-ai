@@ -30,6 +30,8 @@ import { AiCoachPage } from './features/ai-coach/AiCoachPage';
 import { DailyPlanPage } from './features/daily-plan/DailyPlanPage';
 import { HealthTimelinePage } from './features/timeline/HealthTimelinePage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
+import { ActivityPage, SleepPage, WorkoutsPage } from './features/wellness/MovementPages';
+import { DocumentsPage, GroceryPage, HabitsPage, JournalPage } from './features/wellness/WellnessPages';
 import { ModuleRoadmapPage } from './features/roadmap/ModuleRoadmapPage';
 import { AdminPage } from './features/admin/AdminPage';
 
@@ -129,6 +131,13 @@ export function App() {
               <Route path="daily-plan" element={<DailyPlanPage />} />
               <Route path="timeline" element={<HealthTimelinePage />} />
               <Route path="notifications" element={<NotificationsPage />} />
+              <Route path="activity" element={<ActivityPage />} />
+              <Route path="workouts" element={<WorkoutsPage />} />
+              <Route path="sleep" element={<SleepPage />} />
+              <Route path="habits" element={<HabitsPage />} />
+              <Route path="journal" element={<JournalPage />} />
+              <Route path="grocery" element={<GroceryPage />} />
+              <Route path="documents" element={<DocumentsPage />} />
               <Route path="settings" element={<SettingsPage />} />
               {plannedItems.map((item) => (
                 <Route

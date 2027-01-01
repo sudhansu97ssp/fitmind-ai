@@ -230,16 +230,16 @@ export const FITMIND_NAV_ITEMS: AppNavItem[] = [
   { key: 'diet', label: 'AI Diet Planner', path: '/app/diet', milestone: 'M3', implemented: true, group: 'nutrition', description: 'Personalized Indian/Odisha & budget-aware meal plans' },
   { key: 'food', label: 'Food Tracker', path: '/app/food', milestone: 'M3', implemented: true, group: 'nutrition', description: 'Food search, calorie & macro logs, custom recipes & photo recognition' },
   { key: 'water', label: 'Water Tracker', path: '/app/water', milestone: 'M3', implemented: true, group: 'nutrition', description: 'Hydration targets, quick-add logging & weekly history' },
-  { key: 'activity', label: 'Activity Tracker', path: '/app/activity', milestone: 'M7', implemented: false, group: 'activity', description: 'Steps, distance, active minutes & wearable adapter sync' },
-  { key: 'workouts', label: 'Workout Planner', path: '/app/workouts', milestone: 'M7', implemented: false, group: 'activity', description: 'Strength, cardio, scheduling & workout history' },
-  { key: 'sleep', label: 'Sleep Tracker', path: '/app/sleep', milestone: 'M7', implemented: false, group: 'activity', description: 'Sleep duration, consistency & weekly rest analysis' },
+  { key: 'activity', label: 'Activity Tracker', path: '/app/activity', milestone: 'M7', implemented: true, group: 'activity', description: 'Steps, distance, active minutes & wearable adapter sync' },
+  { key: 'workouts', label: 'Workout Planner', path: '/app/workouts', milestone: 'M7', implemented: true, group: 'activity', description: 'Strength, cardio, scheduling & workout history' },
+  { key: 'sleep', label: 'Sleep Tracker', path: '/app/sleep', milestone: 'M7', implemented: true, group: 'activity', description: 'Sleep duration, consistency & weekly rest analysis' },
   { key: 'coach', label: 'AI Health Coach', path: '/app/coach', milestone: 'M4', implemented: true, group: 'intelligence', description: 'Context-aware Gemini health coach with history & guardrails' },
   { key: 'daily-plan', label: 'AI Daily Plan', path: '/app/daily-plan', milestone: 'M4', implemented: true, group: 'intelligence', description: 'DailyHealthOrchestrator personalized daily action plan' },
   { key: 'timeline', label: 'Health Timeline', path: '/app/timeline', milestone: 'M6', implemented: true, group: 'tracking', description: 'Unified chronological HealthEvents across all modules' },
-  { key: 'habits', label: 'Habit Tracker', path: '/app/habits', milestone: 'M7', implemented: false, group: 'tracking', description: 'Daily habits, streaks & weekly consistency reports' },
-  { key: 'journal', label: 'Health Journal', path: '/app/journal', milestone: 'M7', implemented: false, group: 'tracking', description: 'Mood, energy, stress, hunger & daily notes' },
-  { key: 'grocery', label: 'Grocery Planner', path: '/app/grocery', milestone: 'M7', implemented: false, group: 'nutrition', description: 'Shopping lists, categories, recipes, inventory & budget' },
-  { key: 'documents', label: 'Health Documents', path: '/app/documents', milestone: 'M7', implemented: false, group: 'tracking', description: 'Private medical PDFs, AI lab extraction & doctor questions' },
+  { key: 'habits', label: 'Habit Tracker', path: '/app/habits', milestone: 'M7', implemented: true, group: 'tracking', description: 'Daily habits, streaks & weekly consistency reports' },
+  { key: 'journal', label: 'Health Journal', path: '/app/journal', milestone: 'M7', implemented: true, group: 'tracking', description: 'Mood, energy, stress, hunger & daily notes' },
+  { key: 'grocery', label: 'Grocery Planner', path: '/app/grocery', milestone: 'M7', implemented: true, group: 'nutrition', description: 'Shopping lists, categories, recipes, inventory & budget' },
+  { key: 'documents', label: 'Health Documents', path: '/app/documents', milestone: 'M7', implemented: true, group: 'tracking', description: 'Private medical PDFs, AI lab extraction & doctor questions' },
   { key: 'reports', label: 'Reports & Analytics', path: '/app/reports', milestone: 'M8', implemented: false, group: 'system', description: 'Daily, weekly & monthly reports with PDF/CSV export' },
   { key: 'notifications', label: 'Notifications', path: '/app/notifications', milestone: 'M6', implemented: true, group: 'system', description: 'FCM Web Push, quiet hours, timezone & reminder history' },
   { key: 'settings', label: 'Settings', path: '/app/settings', milestone: 'M1', implemented: true, group: 'system', description: 'Theme, active sessions, privacy consents, data export & deletion' },
@@ -250,3 +250,4 @@ export * from './m3';
 export * from './m4';
 export * from './m5';
 export * from './m6';
+export * from './m7';

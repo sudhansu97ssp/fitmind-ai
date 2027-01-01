@@ -26,6 +26,10 @@ import { VoiceModule } from './modules/voice/voice.module';
 import { FoodRecognitionModule } from './modules/food-recognition/food-recognition.module';
 import { TimelineModule } from './modules/timeline/timeline.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { MovementModule } from './modules/activity/activity.module';
+import { HabitsJournalModule } from './modules/habits-journal/habits-journal.module';
+import { GroceryModule } from './modules/grocery/grocery.module';
+import { DocumentsModule } from './modules/documents/documents.module';
 import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
 
 @Module({
@@ -71,6 +75,10 @@ import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
     FoodRecognitionModule,
     TimelineModule,
     NotificationsModule,
+    MovementModule,
+    HabitsJournalModule,
+    GroceryModule,
+    DocumentsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

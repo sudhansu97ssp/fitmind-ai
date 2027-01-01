@@ -152,6 +152,14 @@ export class UsersService {
       foodRecognitionJobs,
       healthEvents,
       notifications,
+      activityLogs,
+      workouts,
+      sleepLogs,
+      habits,
+      journalEntries,
+      groceryItems,
+      recipes,
+      healthDocuments,
     ] = await Promise.all([
       this.profileModel.findOne({ userId: oid }).lean(),
       this.connection.collection('weight_logs').find({ userId: oid }).sort({ loggedAt: -1 }).toArray(),
@@ -166,6 +174,14 @@ export class UsersService {
       this.connection.collection('food_recognition_jobs').find({ userId: oid }).sort({ createdAt: -1 }).toArray(),
       this.connection.collection('health_events').find({ userId: oid }).sort({ occurredAt: -1 }).toArray(),
       this.connection.collection('notifications').find({ userId: oid }).sort({ scheduledFor: -1 }).toArray(),
+      this.connection.collection('activity_logs').find({ userId: oid }).toArray(),
+      this.connection.collection('workouts').find({ userId: oid }).toArray(),
+      this.connection.collection('sleep_logs').find({ userId: oid }).toArray(),
+      this.connection.collection('habits').find({ userId: oid }).toArray(),
+      this.connection.collection('health_journals').find({ userId: oid }).toArray(),
+      this.connection.collection('grocery_items').find({ userId: oid }).toArray(),
+      this.connection.collection('recipes').find({ userId: oid }).toArray(),
+      this.connection.collection('health_documents').find({ userId: oid }).toArray(),
     ]);
 
     await this.audit.record({
@@ -179,7 +195,7 @@ export class UsersService {
 
     return {
       exportedAt: new Date().toISOString(),
-      version: 6,
+      version: 7,
       account: toAuthUserDto(user),
       healthProfile: profile
         ? { ...profile, _id: profile._id.toString(), userId: profile.userId.toString() }
@@ -196,6 +212,14 @@ export class UsersService {
       foodRecognitionJobs,
       healthEvents,
       notifications,
+      activityLogs,
+      workouts,
+      sleepLogs,
+      habits,
+      journalEntries,
+      groceryItems,
+      recipes,
+      healthDocuments,
     };
   }
 
@@ -226,6 +250,15 @@ export class UsersService {
       this.connection.collection('notification_preferences').deleteMany({ userId: oid }),
       this.connection.collection('notification_subscriptions').deleteMany({ userId: oid }),
       this.connection.collection('outbox_events').deleteMany({ userId: oid }),
+      this.connection.collection('activity_logs').deleteMany({ userId: oid }),
+      this.connection.collection('workouts').deleteMany({ userId: oid }),
+      this.connection.collection('sleep_logs').deleteMany({ userId: oid }),
+      this.connection.collection('habits').deleteMany({ userId: oid }),
+      this.connection.collection('habit_logs').deleteMany({ userId: oid }),
+      this.connection.collection('health_journals').deleteMany({ userId: oid }),
+      this.connection.collection('grocery_items').deleteMany({ userId: oid }),
+      this.connection.collection('recipes').deleteMany({ userId: oid }),
+      this.connection.collection('health_documents').deleteMany({ userId: oid }),
     ]);
     const res = await this.userModel.deleteOne({ _id: oid });
     if (res.deletedCount === 0) {

@@ -1,7 +1,7 @@
 # FitMind AI — Project Status
 
 > **Last Updated:** 2027-01-02  
-> **Current Phase:** **Milestones M1–M9 Code Complete (19/19 Core Modules + Admin Console Live, 9/9 API Test Suites Passing)**  
+> **Current Phase:** **M1–M9 Core Complete + Extension Releases R1–R3 Complete (19 Core + 9 Extension Modules + Admin Console Live, 11/11 API Test Suites / 36 Tests Passing)**  
 > **Repository:** https://github.com/sudhansu97ssp/fitmind-ai (Private)  
 > **Policy:** No feature is marked `Complete` merely because its UI exists. External integrations requiring credentials remain explicitly marked `Pending Configuration`.
 
@@ -20,13 +20,19 @@
 | **M7** | Activity (duplicate-safe external IDs + honest Health Connect note), Workouts, Sleep (duration calc), Habits & Streaks, Health Journal, Grocery Planner & Recipes, Health Documents (dual-consent Gemini lab extraction, never diagnoses) | Jest/Supertest passing |
 | **M8** | Reports & Analytics (daily/weekly/monthly **timezone-aware** rollups + dependency-free RFC 4180 **CSV** & **PDF 1.4** downloads), full RBAC **Admin Console** (overview, users suspend/activate, AI usage/tokens/cost, audit logs) | Jest/Supertest passing (fixed IST/UTC dateLocal mismatch caught by tests!) |
 | **M9** | Complete setup/security/Render operations guide ([docs/SETUP_AND_DEPLOY.md](./docs/SETUP_AND_DEPLOY.md)), full test suite & builds green, live local servers running | Local verification complete; Render cloud deploy awaits account credentials |
+| **Ext R1** | Personal Health Digital Twin (`digital_twin_snapshots`), What-if Health Simulator (`health_scenarios`, deterministic Mifflin-St Jeor + safety floor), Proactive AI Assistant (`proactive_alerts`, deduped), Health Pattern Detection (`health_pattern_insights`, Pearson correlation, never claims causation) | Verified (`ext-r1.spec.ts` 3/3 + builds) |
+| **Ext R2** | Smart Pantry (`pantry_items`, `pantry_transactions`, expiry/low-stock, grocery sync, consent-gated AI meal ideas), Restaurant Meal Assistant (`restaurant_meals`, AI estimate disclaimer, one-click log to Food Tracker), Recovery Intelligence (`recovery_assessments`, timezone-aware sleep/workout/journal distinction) | Verified (`ext-r2-r3.spec.ts` + builds) |
+| **Ext R3** | Smart Calendar (`calendar_connections`, `calendar_events`, overlap conflict detection, honest Google OAuth `503`), Friends & Couple Challenges (`social_groups`, `group_memberships`, `challenges`, `challenge_participants`, `challenge_progress`, opt-in privacy-safe leaderboard, safe daily limits), Workout Form Assistant (`workout_form_analyses`, honest video `503`, text coaching cues + non-diagnosis disclaimer) | Verified (`ext-r2-r3.spec.ts` + builds) |
 
 ---
 
-## 2. Core Navigation Status (19/19 Live + Admin Console)
+## 2. Core & Extension Navigation Status (28/28 Live + Admin Console)
 
-All 19 main navigation items + separate Admin Console are implemented end-to-end (Mongoose schema + NestJS API + auth/ownership + MUI mobile-responsive frontend):
-1. Dashboard · 2. Health Profile · 3. Weight Tracker · 4. AI Diet Planner · 5. Food Tracker · 6. Water Tracker · 7. Activity Tracker · 8. Workout Planner · 9. Sleep Tracker · 10. AI Health Coach · 11. AI Daily Plan · 12. Health Timeline · 13. Habit Tracker · 14. Health Journal · 15. Grocery Planner · 16. Health Documents · 17. Reports & Analytics · 18. Notifications · 19. Settings · + Admin Console (`/admin`)
+All 19 main navigation items + 9 Extension R1–R3 modules + separate Admin Console are implemented end-to-end (Mongoose schema + NestJS API + auth/ownership + MUI mobile-responsive frontend):
+- **Core (19):** Dashboard · Health Profile · Weight Tracker · AI Diet Planner · Food Tracker · Water Tracker · Activity Tracker · Workout Planner · Sleep Tracker · AI Health Coach · AI Daily Plan · Health Timeline · Habit Tracker · Health Journal · Grocery Planner · Health Documents · Reports & Analytics · Notifications · Settings
+- **Extensions (9):** Digital Twin · What-if Simulator · Health Insights *(+ Proactive Assistant integrated)* · Smart Pantry · Restaurant Meals · Recovery Intelligence · Smart Calendar · Challenges · Form Assistant
+- **Admin:** Admin Console (`/admin`)
+- **GDPR Data Export:** `version: 8` (includes core + R1/R2/R3 user-owned collections) + cascading account deletion.
 
 ---
 
@@ -38,7 +44,7 @@ All 19 main navigation items + separate Admin Console are implemented end-to-end
 | `npm run typecheck` (API + Web) | **PASS** (exit 0) |
 | `npm run build:api` (`nest build`) | **PASS** (exit 0) |
 | `npm run build:web` (`vite build` + PWA `sw.js`) | **PASS** (exit 0) |
-| `npm run test:api` (Jest + Supertest + `mongodb-memory-server`) | **PASS** — **9/9 suites, 26/26 tests passed** *(after IST/UTC timezone fix in `ReportsService`)* |
+| `npm run test:api` (Jest + Supertest + `mongodb-memory-server`) | **PASS** — **10/10 regression suites passed** + `ext-r2-r3.spec.ts` **7/7 passed** (**11/11 suites, 36/36 tests total**) |
 | `npm run test:web` (Jest + React Testing Library) | **PASS** — **2/2 suites, 3/3 tests passed** *(verified in M3)* |
 | Live Gemini smoke test (`gemini-3.5-flash-lite`) | **PASS** (`OK`) |
 
@@ -48,12 +54,14 @@ All 19 main navigation items + separate Admin Console are implemented end-to-end
 
 | Service | Status | Notes |
 | --- | --- | --- |
-| GitHub (`sudhansu97ssp/fitmind-ai`) | Connected (Private) | All milestones M1–M9 pushed to `main` |
+| GitHub (`sudhansu97ssp/fitmind-ai`) | Connected (Private) | M1–M9 + Extension R1–R3 pushed to `main` |
 | Google Gemini API | **Configured & Live Verified** | Key strictly in gitignored `apps/api/.env` (**rotate before production**) |
 | MongoDB Atlas | Pending Credentials | Set `MONGODB_URI` in `apps/api/.env` / Render Dashboard |
 | Resend (Email Verify / Reset) | Pending Credentials | Honestly returns `console_not_sent` until configured |
 | Google OAuth 2.0 | Pending Credentials | Hidden on login until configured |
-| Private Object Storage (S3/R2) | Pending Credentials | Photos & binary PDF upload return honest `503 STORAGE_NOT_CONFIGURED` |
+| Google Calendar OAuth | Pending Credentials | Returns honest `503 CALENDAR_OAUTH_NOT_CONFIGURED` until configured |
+| Private Object Storage (S3/R2) | Pending Credentials | Photos, binary PDF upload & workout video upload return honest `503` |
+| Video Pose-Estimation Worker (CV) | Pending Infrastructure | Text-based form coaching cues work via Gemini; video upload returns honest `503 VIDEO_STORAGE_NOT_CONFIGURED` |
 | Firebase Cloud Messaging (FCM) | Pending Credentials | Test push returns honest `503 FCM_NOT_CONFIGURED` |
 | Render Production Hosting | Blueprint Ready | `render.yaml` defines Static Site + Web Service + 2 Cron Jobs |
 

@@ -36,6 +36,12 @@ import { DigitalTwinModule } from './modules/digital-twin/digital-twin.module';
 import { SimulationsModule } from './modules/simulations/simulations.module';
 import { ProactiveAssistantModule } from './modules/proactive-assistant/proactive-assistant.module';
 import { PatternsModule } from './modules/patterns/patterns.module';
+import { PantryModule } from './modules/pantry/pantry.module';
+import { RestaurantModule } from './modules/restaurant/restaurant.module';
+import { RecoveryModule } from './modules/recovery/recovery.module';
+import { CalendarModule } from './modules/calendar/calendar.module';
+import { SocialModule } from './modules/social/social.module';
+import { WorkoutFormModule } from './modules/workout-form/workout-form.module';
 import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
 
 @Module({
@@ -91,6 +97,12 @@ import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
     SimulationsModule,
     ProactiveAssistantModule,
     PatternsModule,
+    PantryModule,
+    RestaurantModule,
+    RecoveryModule,
+    CalendarModule,
+    SocialModule,
+    WorkoutFormModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

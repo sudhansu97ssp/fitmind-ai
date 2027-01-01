@@ -43,10 +43,10 @@
 
 ---
 
-## 4. Rollout & Verification Sequence
+## 4. Rollout & Verification Sequence (ALL COMPLETE)
 
-1. **Release 1 (Core Intelligence):** Digital Twin → What-if Simulator → Proactive AI Assistant → Health Pattern Detection → Shared Jest regression suite + Vite build + GitHub push.
-2. **Release 2 (Nutrition & Recovery):** Smart Pantry → Restaurant Meal Assistant → Recovery Intelligence → Jest regression suite + Vite build + GitHub push.
-3. **Release 3 (Advanced Experience):** Smart Calendar → Friends & Couple Challenges → Workout Form Assistant → Full Jest + RTL regression + Docs update + GitHub push.
+1. **Release 1 (Core Intelligence) — COMPLETE:** Digital Twin → What-if Simulator → Proactive AI Assistant → Health Pattern Detection → `ext-r1.spec.ts` (3/3 passing) + Vite build + GitHub push (`2279518`).
+2. **Release 2 (Nutrition & Recovery) — COMPLETE:** Smart Pantry → Restaurant Meal Assistant → Recovery Intelligence (timezone-aware) → `ext-r2-r3.spec.ts` + Vite build.
+3. **Release 3 (Advanced Experience) — COMPLETE:** Smart Calendar → Friends & Couple Challenges (privacy-safe opt-in leaderboard + safe daily goals) → Workout Form Assistant (text cues + honest video `503`) → `ext-r2-r3.spec.ts` (7/7 passing) + full regression (11/11 suites, 36/36 tests total).
 
-All new collections include `userId` ownership scoping (or explicit opt-in group membership), indexes, timestamps, `schemaVersion`, and are cascaded into `GET /api/v1/users/me/export` and `DELETE /api/v1/users/me`.
+All new collections include `userId` ownership scoping (or explicit opt-in group membership), indexes, timestamps, and are cascaded into `GET /api/v1/users/me/export` (`version: 8`) and `DELETE /api/v1/users/me`.

@@ -160,6 +160,20 @@ export class UsersService {
       groceryItems,
       recipes,
       healthDocuments,
+      digitalTwinSnapshots,
+      healthScenarios,
+      proactiveAlerts,
+      healthPatternInsights,
+      pantryItems,
+      pantryTransactions,
+      restaurantMeals,
+      recoveryAssessments,
+      calendarConnections,
+      calendarEvents,
+      groupMemberships,
+      challengeParticipants,
+      challengeProgress,
+      workoutFormAnalyses,
     ] = await Promise.all([
       this.profileModel.findOne({ userId: oid }).lean(),
       this.connection.collection('weight_logs').find({ userId: oid }).sort({ loggedAt: -1 }).toArray(),
@@ -182,6 +196,20 @@ export class UsersService {
       this.connection.collection('grocery_items').find({ userId: oid }).toArray(),
       this.connection.collection('recipes').find({ userId: oid }).toArray(),
       this.connection.collection('health_documents').find({ userId: oid }).toArray(),
+      this.connection.collection('digital_twin_snapshots').find({ userId: oid }).toArray(),
+      this.connection.collection('health_scenarios').find({ userId: oid }).toArray(),
+      this.connection.collection('proactive_alerts').find({ userId: oid }).toArray(),
+      this.connection.collection('health_pattern_insights').find({ userId: oid }).toArray(),
+      this.connection.collection('pantry_items').find({ userId: oid }).toArray(),
+      this.connection.collection('pantry_transactions').find({ userId: oid }).toArray(),
+      this.connection.collection('restaurant_meals').find({ userId: oid }).toArray(),
+      this.connection.collection('recovery_assessments').find({ userId: oid }).toArray(),
+      this.connection.collection('calendar_connections').find({ userId: oid }).toArray(),
+      this.connection.collection('calendar_events').find({ userId: oid }).toArray(),
+      this.connection.collection('group_memberships').find({ userId: oid }).toArray(),
+      this.connection.collection('challenge_participants').find({ userId: oid }).toArray(),
+      this.connection.collection('challenge_progress').find({ userId: oid }).toArray(),
+      this.connection.collection('workout_form_analyses').find({ userId: oid }).toArray(),
     ]);
 
     await this.audit.record({
@@ -195,7 +223,7 @@ export class UsersService {
 
     return {
       exportedAt: new Date().toISOString(),
-      version: 7,
+      version: 8,
       account: toAuthUserDto(user),
       healthProfile: profile
         ? { ...profile, _id: profile._id.toString(), userId: profile.userId.toString() }
@@ -220,6 +248,20 @@ export class UsersService {
       groceryItems,
       recipes,
       healthDocuments,
+      digitalTwinSnapshots,
+      healthScenarios,
+      proactiveAlerts,
+      healthPatternInsights,
+      pantryItems,
+      pantryTransactions,
+      restaurantMeals,
+      recoveryAssessments,
+      calendarConnections,
+      calendarEvents,
+      groupMemberships,
+      challengeParticipants,
+      challengeProgress,
+      workoutFormAnalyses,
     };
   }
 
@@ -263,6 +305,17 @@ export class UsersService {
       this.connection.collection('health_scenarios').deleteMany({ userId: oid }),
       this.connection.collection('proactive_alerts').deleteMany({ userId: oid }),
       this.connection.collection('health_pattern_insights').deleteMany({ userId: oid }),
+      this.connection.collection('pantry_items').deleteMany({ userId: oid }),
+      this.connection.collection('pantry_transactions').deleteMany({ userId: oid }),
+      this.connection.collection('restaurant_meals').deleteMany({ userId: oid }),
+      this.connection.collection('recovery_assessments').deleteMany({ userId: oid }),
+      this.connection.collection('calendar_connections').deleteMany({ userId: oid }),
+      this.connection.collection('calendar_events').deleteMany({ userId: oid }),
+      this.connection.collection('group_memberships').deleteMany({ userId: oid }),
+      this.connection.collection('challenge_participants').deleteMany({ userId: oid }),
+      this.connection.collection('challenge_progress').deleteMany({ userId: oid }),
+      this.connection.collection('challenges').deleteMany({ createdBy: oid, groupId: { $exists: false } }),
+      this.connection.collection('workout_form_analyses').deleteMany({ userId: oid }),
     ]);
     const res = await this.userModel.deleteOne({ _id: oid });
     if (res.deletedCount === 0) {

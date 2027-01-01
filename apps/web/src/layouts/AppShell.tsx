@@ -48,6 +48,14 @@ import {
   AssessmentOutlined,
   MenuBookOutlined,
   MicNoneOutlined,
+  HubOutlined,
+  ScienceOutlined,
+  InsightsOutlined,
+  KitchenOutlined,
+  FastfoodOutlined,
+  SpaOutlined,
+  GroupsOutlined,
+  AccessibilityNewOutlined,
 } from '@mui/icons-material';
 import { useState, type ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -80,6 +88,15 @@ const NAV_ICONS: Record<string, ReactNode> = {
   reports: <AssessmentOutlined fontSize="small" />,
   notifications: <NotificationsNoneOutlined fontSize="small" />,
   settings: <SettingsOutlined fontSize="small" />,
+  'digital-twin': <HubOutlined fontSize="small" />,
+  simulator: <ScienceOutlined fontSize="small" />,
+  insights: <InsightsOutlined fontSize="small" />,
+  pantry: <KitchenOutlined fontSize="small" />,
+  restaurant: <FastfoodOutlined fontSize="small" />,
+  recovery: <SpaOutlined fontSize="small" />,
+  calendar: <CalendarTodayOutlined fontSize="small" />,
+  challenges: <GroupsOutlined fontSize="small" />,
+  'workout-form': <AccessibilityNewOutlined fontSize="small" />,
 };
 
 export function AppShell() {
@@ -238,14 +255,18 @@ export function AppShell() {
           </Box>
         )}
 
-        <Divider sx={{ my: 1.75, mx: 2 }} />
-        <Typography
-          variant="overline"
-          sx={{ px: 2.5, display: 'block', mb: 0.75, color: 'text.secondary', fontWeight: 700 }}
-        >
-          Planned Roadmap
-        </Typography>
-        <List disablePadding>{plannedItems.map(renderNavItem)}</List>
+        {plannedItems.length > 0 && (
+          <>
+            <Divider sx={{ my: 1.75, mx: 2 }} />
+            <Typography
+              variant="overline"
+              sx={{ px: 2.5, display: 'block', mb: 0.75, color: 'text.secondary', fontWeight: 700 }}
+            >
+              Planned Roadmap
+            </Typography>
+            <List disablePadding>{plannedItems.map(renderNavItem)}</List>
+          </>
+        )}
       </Box>
       <Divider />
       <Box sx={{ p: 2 }}>
@@ -277,7 +298,7 @@ export function AppShell() {
               {user?.name ?? 'Member'}
             </Typography>
             <Typography variant="caption" color="text.secondary" noWrap display="block">
-              {user?.planTier === 'premium' ? 'Premium Plan' : 'Free Plan'} · M9
+              {user?.planTier === 'premium' ? 'Premium Plan' : 'Free Plan'} · R3
             </Typography>
           </Box>
         </Stack>
@@ -340,7 +361,7 @@ export function AppShell() {
                 <Chip
                   size="small"
                   variant="outlined"
-                  label="19/19 Modules Live · FitMind AI"
+                  label="FitMind AI · M9 + R1–R3 Live"
                   sx={{
                     borderColor: alpha(theme.palette.primary.main, 0.35),
                     color: 'primary.main',

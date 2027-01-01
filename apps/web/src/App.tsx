@@ -34,6 +34,8 @@ import { ActivityPage, SleepPage, WorkoutsPage } from './features/wellness/Movem
 import { DocumentsPage, GroceryPage, HabitsPage, JournalPage } from './features/wellness/WellnessPages';
 import { ReportsPage } from './features/reports/ReportsPage';
 import { DigitalTwinPage, HealthInsightsPage, SimulatorPage } from './features/intelligence/Release1Pages';
+import { PantryPage, RecoveryPage, RestaurantPage } from './features/extensions/Release2Pages';
+import { CalendarPage, ChallengesPage, WorkoutFormPage } from './features/extensions/Release3Pages';
 import { ModuleRoadmapPage } from './features/roadmap/ModuleRoadmapPage';
 import { AdminPage } from './features/admin/AdminPage';
 
@@ -144,6 +146,12 @@ export function App() {
               <Route path="digital-twin" element={<DigitalTwinPage />} />
               <Route path="simulator" element={<SimulatorPage />} />
               <Route path="insights" element={<HealthInsightsPage />} />
+              <Route path="pantry" element={<PantryPage />} />
+              <Route path="restaurant" element={<RestaurantPage />} />
+              <Route path="recovery" element={<RecoveryPage />} />
+              <Route path="calendar" element={<CalendarPage />} />
+              <Route path="challenges" element={<ChallengesPage />} />
+              <Route path="workout-form" element={<WorkoutFormPage />} />
               <Route path="settings" element={<SettingsPage />} />
               {plannedItems.map((item) => (
                 <Route

@@ -247,6 +247,13 @@ export const FITMIND_NAV_ITEMS: AppNavItem[] = [
   { key: 'digital-twin', label: 'Digital Twin', path: '/app/digital-twin', milestone: 'R1', implemented: true, group: 'intelligence', description: 'Longitudinal personal health representation (7d/30d/90d/1y)' },
   { key: 'simulator', label: 'What-if Simulator', path: '/app/simulator', milestone: 'R1', implemented: true, group: 'intelligence', description: 'Deterministic lifestyle scenario projections & comparisons' },
   { key: 'insights', label: 'Health Insights', path: '/app/insights', milestone: 'R1', implemented: true, group: 'intelligence', description: 'Statistical health pattern detection & correlation analysis' },
+  // Release 2 & 3 Extensions
+  { key: 'pantry', label: 'Smart Pantry', path: '/app/pantry', milestone: 'R2', implemented: true, group: 'nutrition', description: 'Household food inventory, expiry alerts & meal suggestions' },
+  { key: 'restaurant', label: 'Restaurant Meals', path: '/app/restaurant', milestone: 'R2', implemented: true, group: 'nutrition', description: 'Indian restaurant dish estimates & healthier swaps' },
+  { key: 'recovery', label: 'Recovery Intelligence', path: '/app/recovery', milestone: 'R2', implemented: true, group: 'activity', description: 'Sleep consistency, training load & rest-day guidance' },
+  { key: 'calendar', label: 'Smart Calendar', path: '/app/calendar', milestone: 'R3', implemented: true, group: 'system', description: 'Health scheduling, recurring routines & calendar sync status' },
+  { key: 'challenges', label: 'Challenges', path: '/app/challenges', milestone: 'R3', implemented: true, group: 'tracking', description: 'Opt-in friends & couple challenges with strict privacy' },
+  { key: 'workout-form', label: 'Form Assistant', path: '/app/workout-form', milestone: 'R3', implemented: true, group: 'activity', description: 'Exercise technique cues & video pose pipeline readiness' },
 ];
 
 export * from './m2';
@@ -256,3 +263,4 @@ export * from './m5';
 export * from './m6';
 export * from './m7';
 export * from './ext-r1';
+export * from './ext-r2-r3';

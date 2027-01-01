@@ -1,0 +1,143 @@
+import { CssBaseline, ThemeProvider } from '@mui/material';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useEffect, useMemo } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { FITMIND_NAV_ITEMS, type ApiSuccessResponse, type AuthUserDto } from '@fitmind/shared';
+import axios from 'axios';
+import { buildFitMindTheme } from './theme/theme';
+import { API_BASE_URL } from './lib/api';
+import { useAuthStore } from './stores/auth.store';
+import { useUiStore } from './stores/ui.store';
+import { AppShell } from './layouts/AppShell';
+import { RedirectIfAuthenticated, RequireAdmin, RequireAuth } from './app/RouteGuards';
+import { LandingPage } from './features/landing/LandingPage';
+import {
+  ForgotPasswordPage,
+  LoginPage,
+  RegisterPage,
+  ResetPasswordPage,
+  VerifyEmailPage,
+} from './features/auth/AuthPages';
+import { OnboardingPage } from './features/onboarding/OnboardingPage';
+import { DashboardPage } from './features/dashboard/DashboardPage';
+import { HealthProfilePage } from './features/health-profile/HealthProfilePage';
+import { SettingsPage } from './features/settings/SettingsPage';
+import { ModuleRoadmapPage } from './features/roadmap/ModuleRoadmapPage';
+import { AdminPage } from './features/admin/AdminPage';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+function SessionBootstrap() {
+  const setSession = useAuthStore((s) => s.setSession);
+  const clearSession = useAuthStore((s) => s.clearSession);
+
+  useEffect(() => {
+    let active = true;
+    axios
+      .post<ApiSuccessResponse<{ accessToken: string; user: AuthUserDto }>>(
+        `${API_BASE_URL}/api/v1/auth/refresh`,
+        {},
+        { withCredentials: true },
+      )
+      .then((res) => {
+        if (active) setSession(res.data.data.accessToken, res.data.data.user);
+      })
+      .catch(() => {
+        if (active) clearSession();
+      });
+    return () => {
+      active = false;
+    };
+  }, [setSession, clearSession]);
+
+  return null;
+}
+
+export function App() {
+  const themeMode = useUiStore((s) => s.themeMode);
+  const theme = useMemo(() => buildFitMindTheme(themeMode), [themeMode]);
+
+  const plannedItems = FITMIND_NAV_ITEMS.filter((i) => !i.implemented);
+
+  return (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <QueryClientProvider client={queryClient}>
+        <SessionBootstrap />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route
+              path="/login"
+              element={
+                <RedirectIfAuthenticated>
+                  <LoginPage />
+                </RedirectIfAuthenticated>
+              }
+            />
+            <Route
+              path="/register"
+              element={
+                <RedirectIfAuthenticated>
+                  <RegisterPage />
+                </RedirectIfAuthenticated>
+              }
+            />
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+
+            <Route
+              path="/onboarding"
+              element={
+                <RequireAuth>
+                  <OnboardingPage />
+                </RequireAuth>
+              }
+            />
+
+            <Route
+              path="/app"
+              element={
+                <RequireAuth>
+                  <AppShell />
+                </RequireAuth>
+              }
+            >
+              <Route index element={<DashboardPage />} />
+              <Route path="profile" element={<HealthProfilePage />} />
+              <Route path="settings" element={<SettingsPage />} />
+              {plannedItems.map((item) => (
+                <Route
+                  key={item.key}
+                  path={item.path.replace(/^\/app\//, '')}
+                  element={<ModuleRoadmapPage item={item} />}
+                />
+              ))}
+            </Route>
+
+            <Route
+              path="/admin"
+              element={
+                <RequireAdmin>
+                  <AppShell />
+                </RequireAdmin>
+              }
+            >
+              <Route index element={<AdminPage />} />
+            </Route>
+
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ThemeProvider>
+  );
+}

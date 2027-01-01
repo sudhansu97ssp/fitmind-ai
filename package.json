@@ -1,0 +1,27 @@
+{
+  "name": "fitmind-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FitMind AI — Complete AI-Powered Personal Health, Nutrition & Weight Management Platform",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "dev:api": "npm run start:dev -w @fitmind/api",
+    "dev:web": "npm run dev -w @fitmind/web",
+    "build:shared": "npm run build -w @fitmind/shared",
+    "build:api": "npm run build -w @fitmind/api",
+    "build:web": "npm run build -w @fitmind/web",
+    "build": "npm run build:shared && npm run build:api && npm run build:web",
+    "typecheck": "npm run build:shared && npm run typecheck -w @fitmind/api && npm run typecheck -w @fitmind/web",
+    "test:api": "npm test -w @fitmind/api",
+    "test:web": "npm test -w @fitmind/web",
+    "test": "npm run build:shared && npm run test:api && npm run test:web",
+    "lint": "npm run lint -w @fitmind/shared && npm run lint -w @fitmind/api && npm run lint -w @fitmind/web"
+  }
+}

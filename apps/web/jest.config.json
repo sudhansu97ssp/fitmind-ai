@@ -1,0 +1,13 @@
+{
+  "testEnvironment": "jsdom",
+  "roots": ["<rootDir>/src"],
+  "testRegex": ".*\\.test\\.tsx?$",
+  "transform": {
+    "^.+\\.(t|j)sx?$": ["ts-jest", { "tsconfig": "tsconfig.test.json" }]
+  },
+  "moduleNameMapper": {
+    "^@fitmind/shared$": "<rootDir>/../../packages/shared/src/index.ts",
+    "\\.(css|less|scss)$": "<rootDir>/src/test/styleMock.js"
+  },
+  "setupFilesAfterEnv": ["<rootDir>/src/test/setupTests.ts"]
+}

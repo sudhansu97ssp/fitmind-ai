@@ -1,0 +1,188 @@
+import {
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+import type {
+  AuthUserDto,
+  Consents,
+  UpdateConsentsInput,
+  UpdateUserInput,
+} from '@fitmind/shared';
+import { User, UserDocument } from './schemas/user.schema';
+import {
+  HealthProfile,
+  HealthProfileDocument,
+} from '../health/schemas/health-profile.schema';
+import { AuditService } from '../audit/audit.module';
+
+export function toAuthUserDto(user: UserDocument): AuthUserDto {
+  return {
+    id: user._id.toString(),
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    status: user.status,
+    planTier: user.planTier,
+    emailVerified: Boolean(user.emailVerifiedAt),
+    onboardingCompleted: Boolean(user.onboardingCompleted),
+    consents: {
+      aiProcessing: Boolean(user.consents?.aiProcessing),
+      healthDocs: Boolean(user.consents?.healthDocs),
+      photoStorage: Boolean(user.consents?.photoStorage),
+      sensitiveHealthFields: Boolean(user.consents?.sensitiveHealthFields),
+      marketing: Boolean(user.consents?.marketing),
+    },
+    createdAt: user.createdAt?.toISOString() ?? new Date().toISOString(),
+    lastLoginAt: user.lastLoginAt?.toISOString(),
+  };
+}
+
+@Injectable()
+export class UsersService {
+  constructor(
+    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    @InjectModel(HealthProfile.name)
+    private readonly profileModel: Model<HealthProfileDocument>,
+    private readonly audit: AuditService,
+  ) {}
+
+  async getMe(userId: string): Promise<AuthUserDto> {
+    const user = await this.userModel.findById(userId);
+    if (!user) throw new NotFoundException('User not found');
+    return toAuthUserDto(user);
+  }
+
+  async updateMe(
+    userId: string,
+    input: UpdateUserInput,
+    meta: { ipPrefix: string; correlationId: string },
+  ): Promise<AuthUserDto> {
+    const user = await this.userModel.findByIdAndUpdate(
+      userId,
+      { $set: input },
+      { new: true, runValidators: true },
+    );
+    if (!user) throw new NotFoundException('User not found');
+
+    if (input.name) {
+      await this.profileModel.updateOne(
+        { userId: new Types.ObjectId(userId) },
+        { $set: { name: input.name } },
+      );
+    }
+
+    await this.audit.record({
+      actorUserId: userId,
+      action: 'user.profile_updated',
+      resourceType: 'User',
+      resourceId: userId,
+      metadata: { fields: Object.keys(input) },
+      ipPrefix: meta.ipPrefix,
+      correlationId: meta.correlationId,
+    });
+
+    return toAuthUserDto(user);
+  }
+
+  async getConsents(userId: string): Promise<Consents> {
+    const user = await this.userModel.findById(userId).select('consents');
+    if (!user) throw new NotFoundException('User not found');
+    return toAuthUserDto(user).consents;
+  }
+
+  async updateConsents(
+    userId: string,
+    input: UpdateConsentsInput,
+    meta: { ipPrefix: string; correlationId: string },
+  ): Promise<Consents> {
+    const setObj: Record<string, boolean> = {};
+    for (const [k, v] of Object.entries(input)) {
+      if (typeof v === 'boolean') {
+        setObj[`consents.${k}`] = v;
+      }
+    }
+
+    const user = await this.userModel.findByIdAndUpdate(
+      userId,
+      { $set: setObj },
+      { new: true },
+    );
+    if (!user) throw new NotFoundException('User not found');
+
+    // If user revokes sensitive health fields consent, remove optional sensitive field
+    if (input.sensitiveHealthFields === false) {
+      await this.profileModel.updateOne(
+        { userId: new Types.ObjectId(userId) },
+        { $unset: { pregnancyOrNursing: '' } },
+      );
+    }
+
+    await this.audit.record({
+      actorUserId: userId,
+      action: 'user.consents_updated',
+      resourceType: 'User',
+      resourceId: userId,
+      metadata: { changes: input },
+      ipPrefix: meta.ipPrefix,
+      correlationId: meta.correlationId,
+    });
+
+    return toAuthUserDto(user).consents;
+  }
+
+  async exportMyData(
+    userId: string,
+    meta: { ipPrefix: string; correlationId: string },
+  ) {
+    const user = await this.userModel.findById(userId);
+    if (!user) throw new NotFoundException('User not found');
+
+    const profile = await this.profileModel
+      .findOne({ userId: new Types.ObjectId(userId) })
+      .lean();
+
+    await this.audit.record({
+      actorUserId: userId,
+      action: 'user.data_exported',
+      resourceType: 'User',
+      resourceId: userId,
+      ipPrefix: meta.ipPrefix,
+      correlationId: meta.correlationId,
+    });
+
+    return {
+      exportedAt: new Date().toISOString(),
+      version: 1,
+      account: toAuthUserDto(user),
+      healthProfile: profile
+        ? { ...profile, _id: profile._id.toString(), userId: profile.userId.toString() }
+        : null,
+    };
+  }
+
+  async deleteMyAccount(
+    userId: string,
+    meta: { ipPrefix: string; correlationId: string },
+  ): Promise<{ deleted: true }> {
+    const oid = new Types.ObjectId(userId);
+    await this.profileModel.deleteOne({ userId: oid });
+    const res = await this.userModel.deleteOne({ _id: oid });
+    if (res.deletedCount === 0) {
+      throw new NotFoundException('User not found');
+    }
+
+    await this.audit.record({
+      actorUserId: null,
+      action: 'user.account_deleted',
+      resourceType: 'User',
+      resourceId: userId,
+      metadata: { initiatedBy: 'self' },
+      ipPrefix: meta.ipPrefix,
+      correlationId: meta.correlationId,
+    });
+
+    return { deleted: true };
+  }
+}

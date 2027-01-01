@@ -1,0 +1,89 @@
+# FitMind AI — Render Infrastructure Blueprint
+# Docs: https://render.com/docs/blueprint-spec
+# NOTE: No Redis, BullMQ, Nginx, or self-hosted MongoDB in MVP.
+# Background jobs use persistent MongoDB OutboxEvents + Render Cron Jobs (added in M6).
+
+services:
+  # ------------------------------------------
+  # Backend API (NestJS + Mongoose Web Service)
+  # ------------------------------------------
+  - type: web
+    name: fitmind-api
+    runtime: node
+    plan: starter
+    region: singapore
+    autoDeploy: true
+    buildCommand: npm ci && npm run build:shared && npm run build:api
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /api/ready
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: SWAGGER_ENABLED
+        value: "false"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAME_SITE
+        value: lax
+      - key: MONGODB_URI
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: COOKIE_SECRET
+        generateValue: true
+      - key: EMAIL_PROVIDER
+        value: resend
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CALLBACK_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: INITIAL_ADMIN_EMAIL
+        sync: false
+
+  # ------------------------------------------
+  # Frontend Web App (React 19 + Vite + MUI PWA)
+  # ------------------------------------------
+  - type: web
+    name: fitmind-web
+    runtime: static
+    buildCommand: npm ci && npm run build:shared && npm run build:web
+    staticPublishPath: apps/web/dist
+    pullRequestPreviewsEnabled: true
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(self), microphone=(self), geolocation=()
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false
+      - key: VITE_APP_NAME
+        value: FitMind AI
+      - key: VITE_APP_ENV
+        value: production

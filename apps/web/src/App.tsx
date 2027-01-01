@@ -23,6 +23,9 @@ import { DashboardPage } from './features/dashboard/DashboardPage';
 import { HealthProfilePage } from './features/health-profile/HealthProfilePage';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { WeightTrackerPage } from './features/weight/WeightTrackerPage';
+import { FoodTrackerPage } from './features/food-tracker/FoodTrackerPage';
+import { WaterTrackerPage } from './features/water/WaterTrackerPage';
+import { DietPlannerPage } from './features/diet-planner/DietPlannerPage';
 import { ModuleRoadmapPage } from './features/roadmap/ModuleRoadmapPage';
 import { AdminPage } from './features/admin/AdminPage';
 
@@ -115,6 +118,9 @@ export function App() {
               <Route index element={<DashboardPage />} />
               <Route path="profile" element={<HealthProfilePage />} />
               <Route path="weight" element={<WeightTrackerPage />} />
+              <Route path="diet" element={<DietPlannerPage />} />
+              <Route path="food" element={<FoodTrackerPage />} />
+              <Route path="water" element={<WaterTrackerPage />} />
               <Route path="settings" element={<SettingsPage />} />
               {plannedItems.map((item) => (
                 <Route

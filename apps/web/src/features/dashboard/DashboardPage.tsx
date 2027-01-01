@@ -34,8 +34,10 @@ import {
 import {
   FITMIND_NAV_ITEMS,
   type ApiSuccessResponse,
+  type DailyNutritionTotalsDto,
   type HealthCalculationResult,
   type HealthProfileDto,
+  type WaterSummaryDto,
   type WeightSummaryDto,
 } from '@fitmind/shared';
 import { PageHeader } from '../../components/PageHeader';
@@ -69,6 +71,20 @@ export function DashboardPage() {
     queryKey: ['weight-summary'],
     queryFn: async () =>
       (await apiClient.get<ApiSuccessResponse<WeightSummaryDto>>('/api/v1/weight/summary')).data
+        .data,
+  });
+
+  const foodQuery = useQuery({
+    queryKey: ['food-daily'],
+    queryFn: async () =>
+      (await apiClient.get<ApiSuccessResponse<DailyNutritionTotalsDto>>('/api/v1/food/logs')).data
+        .data,
+  });
+
+  const waterQuery = useQuery({
+    queryKey: ['water-summary'],
+    queryFn: async () =>
+      (await apiClient.get<ApiSuccessResponse<WaterSummaryDto>>('/api/v1/water/summary')).data
         .data,
   });
 
@@ -276,6 +292,100 @@ export function DashboardPage() {
         </Grid>
 
         {/* Trend Sparkline + Quick Actions */}
+        <Grid container spacing={2.5}>
+          <Grid item xs={12} md={4}>
+            <Card>
+              <CardContent sx={{ p: 2.5 }}>
+                <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
+                  <Typography variant="overline" color="text.secondary" fontWeight={700}>
+                    Today&apos;s Calories
+                  </Typography>
+                  <Button component={RouterLink} to="/app/food" size="small">
+                    Log
+                  </Button>
+                </Stack>
+                <Typography variant="h5" className="tabular-nums">
+                  {foodQuery.data?.totals.calories ?? 0}{' '}
+                  <Typography component="span" variant="caption" color="text.secondary">
+                    / {calc?.calories.targetKcal ?? 2000} kcal
+                  </Typography>
+                </Typography>
+                <LinearProgress
+                  variant="determinate"
+                  value={Math.min(
+                    100,
+                    Math.round(
+                      ((foodQuery.data?.totals.calories ?? 0) /
+                        Math.max(1, calc?.calories.targetKcal ?? 2000)) *
+                        100,
+                    ),
+                  )}
+                  sx={{ height: 7, borderRadius: 999, mt: 1.25 }}
+                />
+              </CardContent>
+            </Card>
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <Card>
+              <CardContent sx={{ p: 2.5 }}>
+                <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
+                  <Typography variant="overline" color="text.secondary" fontWeight={700}>
+                    Today&apos;s Protein
+                  </Typography>
+                  <Button component={RouterLink} to="/app/diet" size="small">
+                    Plan
+                  </Button>
+                </Stack>
+                <Typography variant="h5" className="tabular-nums">
+                  {foodQuery.data?.totals.proteinG ?? 0}{' '}
+                  <Typography component="span" variant="caption" color="text.secondary">
+                    / {calc?.macros.proteinG ?? 100} g
+                  </Typography>
+                </Typography>
+                <LinearProgress
+                  variant="determinate"
+                  color="secondary"
+                  value={Math.min(
+                    100,
+                    Math.round(
+                      ((foodQuery.data?.totals.proteinG ?? 0) /
+                        Math.max(1, calc?.macros.proteinG ?? 100)) *
+                        100,
+                    ),
+                  )}
+                  sx={{ height: 7, borderRadius: 999, mt: 1.25 }}
+                />
+              </CardContent>
+            </Card>
+          </Grid>
+          <Grid item xs={12} md={4}>
+            <Card>
+              <CardContent sx={{ p: 2.5 }}>
+                <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
+                  <Typography variant="overline" color="text.secondary" fontWeight={700}>
+                    Today&apos;s Water
+                  </Typography>
+                  <Button component={RouterLink} to="/app/water" size="small">
+                    Add
+                  </Button>
+                </Stack>
+                <Typography variant="h5" className="tabular-nums">
+                  {((waterQuery.data?.consumedMl ?? 0) / 1000).toFixed(2)}{' '}
+                  <Typography component="span" variant="caption" color="text.secondary">
+                    / {((waterQuery.data?.dailyTargetMl ?? 2500) / 1000).toFixed(2)} L
+                  </Typography>
+                </Typography>
+                <LinearProgress
+                  variant="determinate"
+                  color="info"
+                  value={waterQuery.data?.progressPct ?? 0}
+                  sx={{ height: 7, borderRadius: 999, mt: 1.25 }}
+                />
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
+
         <Grid container spacing={2.5}>
           <Grid item xs={12} md={7}>
             <Card sx={{ height: '100%' }}>

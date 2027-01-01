@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { existsSync, readFileSync } from 'fs';
+import { resolve } from 'path';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
@@ -6,11 +8,30 @@ import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 
+function loadLocalEnv() {
+  const envPath = resolve(__dirname, '../.env');
+  if (!existsSync(envPath)) return;
+  const content = readFileSync(envPath, 'utf8');
+  for (const line of content.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq === -1) continue;
+    const key = trimmed.slice(0, eq).trim();
+    const val = trimmed.slice(eq + 1).trim();
+    if (!process.env[key]) {
+      process.env[key] = val;
+    }
+  }
+}
+
 /**
  * Local development runner using an ephemeral MongoDB instance ONLY when
  * MONGODB_URI is not yet configured. Strictly blocked in production.
  */
 async function startDev() {
+  loadLocalEnv();
+
   if (process.env.NODE_ENV === 'production') {
     throw new Error('dev-inmemory runner MUST NOT be used in production');
   }
@@ -19,7 +40,9 @@ async function startDev() {
   let mongod: MongoMemoryServer | undefined;
 
   if (!process.env.MONGODB_URI) {
-    mongod = await MongoMemoryServer.create();
+    mongod = await MongoMemoryServer.create({
+      instance: { launchTimeout: 30000 },
+    });
     process.env.MONGODB_URI = mongod.getUri('fitmind_dev');
     logger.warn(
       'MONGODB_URI not set — running local ephemeral MongoDB (data resets on restart). Add MONGODB_URI to apps/api/.env for persistent MongoDB Atlas.',
@@ -60,7 +83,9 @@ async function startDev() {
 
   const port = Number(process.env.PORT);
   await app.listen(port, process.env.HOST);
-  logger.log(`FitMind AI API ready on http://localhost:${port} (Swagger: /api/docs)`);
+  logger.log(
+    `FitMind AI API ready on http://localhost:${port} (Gemini key configured: ${Boolean(process.env.GEMINI_API_KEY)})`,
+  );
 
   const shutdown = async () => {
     await app.close();

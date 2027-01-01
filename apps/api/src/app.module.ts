@@ -9,11 +9,15 @@ import { CorrelationIdMiddleware } from './common/correlation-id.middleware';
 import { ResponseEnvelopeInterceptor } from './common/response-envelope.interceptor';
 import { HealthCheckModule } from './health-check/health-check.module';
 import { EmailModule } from './providers/email/email.module';
+import { AiModule } from './providers/ai/ai.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health';
 import { WeightModule } from './modules/weight/weight.module';
+import { FoodModule } from './modules/food/food.module';
+import { WaterModule } from './modules/water/water.module';
+import { DietModule } from './modules/diet/diet.module';
 import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
 
 @Module({
@@ -41,12 +45,16 @@ import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
       ],
     }),
     EmailModule,
+    AiModule,
     AuditModule,
     UsersModule,
     HealthCheckModule,
     AuthModule,
     HealthModule,
     WeightModule,
+    FoodModule,
+    WaterModule,
+    DietModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

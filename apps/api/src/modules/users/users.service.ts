@@ -138,11 +138,22 @@ export class UsersService {
     if (!user) throw new NotFoundException('User not found');
 
     const oid = new Types.ObjectId(userId);
-    const [profile, weightLogs, bodyMeasurements, calcSnapshots] = await Promise.all([
+    const [
+      profile,
+      weightLogs,
+      bodyMeasurements,
+      calcSnapshots,
+      foodLogs,
+      waterLogs,
+      mealPlans,
+    ] = await Promise.all([
       this.profileModel.findOne({ userId: oid }).lean(),
       this.connection.collection('weight_logs').find({ userId: oid }).sort({ loggedAt: -1 }).toArray(),
       this.connection.collection('body_measurements').find({ userId: oid }).sort({ recordedAt: -1 }).toArray(),
       this.connection.collection('health_calculation_snapshots').find({ userId: oid }).sort({ calculatedAt: -1 }).toArray(),
+      this.connection.collection('food_logs').find({ userId: oid }).sort({ loggedAt: -1 }).toArray(),
+      this.connection.collection('water_logs').find({ userId: oid }).sort({ loggedAt: -1 }).toArray(),
+      this.connection.collection('meal_plans').find({ userId: oid }).sort({ createdAt: -1 }).toArray(),
     ]);
 
     await this.audit.record({
@@ -156,7 +167,7 @@ export class UsersService {
 
     return {
       exportedAt: new Date().toISOString(),
-      version: 2,
+      version: 3,
       account: toAuthUserDto(user),
       healthProfile: profile
         ? { ...profile, _id: profile._id.toString(), userId: profile.userId.toString() }
@@ -164,6 +175,9 @@ export class UsersService {
       weightLogs,
       bodyMeasurements,
       calculationHistory: calcSnapshots,
+      foodLogs,
+      waterLogs,
+      mealPlans,
     };
   }
 
@@ -177,6 +191,12 @@ export class UsersService {
       this.connection.collection('weight_logs').deleteMany({ userId: oid }),
       this.connection.collection('body_measurements').deleteMany({ userId: oid }),
       this.connection.collection('health_calculation_snapshots').deleteMany({ userId: oid }),
+      this.connection.collection('food_logs').deleteMany({ userId: oid }),
+      this.connection.collection('food_favorites').deleteMany({ userId: oid }),
+      this.connection.collection('food_items').deleteMany({ ownerUserId: oid }),
+      this.connection.collection('water_logs').deleteMany({ userId: oid }),
+      this.connection.collection('water_goals').deleteMany({ userId: oid }),
+      this.connection.collection('meal_plans').deleteMany({ userId: oid }),
     ]);
     const res = await this.userModel.deleteOne({ _id: oid });
     if (res.deletedCount === 0) {

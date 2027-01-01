@@ -282,9 +282,9 @@ export const FITMIND_NAV_ITEMS: AppNavItem[] = [
   { key: 'dashboard', label: 'Dashboard', path: '/app', milestone: 'M1', implemented: true, group: 'core', description: 'Personal health workspace & readiness hub' },
   { key: 'profile', label: 'Health Profile', path: '/app/profile', milestone: 'M1', implemented: true, group: 'core', description: 'Profile, goals, cuisines, allergies & preferences' },
   { key: 'weight', label: 'Weight Tracker', path: '/app/weight', milestone: 'M2', implemented: true, group: 'core', description: 'Daily weight logs, trend charts, body measurements & plateau analysis' },
-  { key: 'diet', label: 'AI Diet Planner', path: '/app/diet', milestone: 'M3', implemented: false, group: 'nutrition', description: 'Personalized Indian/Odisha & budget-aware meal plans' },
-  { key: 'food', label: 'Food Tracker', path: '/app/food', milestone: 'M3', implemented: false, group: 'nutrition', description: 'Food search, calorie & macro logs, custom recipes & photo recognition' },
-  { key: 'water', label: 'Water Tracker', path: '/app/water', milestone: 'M3', implemented: false, group: 'nutrition', description: 'Hydration targets, quick-add logging & weekly history' },
+  { key: 'diet', label: 'AI Diet Planner', path: '/app/diet', milestone: 'M3', implemented: true, group: 'nutrition', description: 'Personalized Indian/Odisha & budget-aware meal plans' },
+  { key: 'food', label: 'Food Tracker', path: '/app/food', milestone: 'M3', implemented: true, group: 'nutrition', description: 'Food search, calorie & macro logs, custom recipes & photo recognition' },
+  { key: 'water', label: 'Water Tracker', path: '/app/water', milestone: 'M3', implemented: true, group: 'nutrition', description: 'Hydration targets, quick-add logging & weekly history' },
   { key: 'activity', label: 'Activity Tracker', path: '/app/activity', milestone: 'M7', implemented: false, group: 'activity', description: 'Steps, distance, active minutes & wearable adapter sync' },
   { key: 'workouts', label: 'Workout Planner', path: '/app/workouts', milestone: 'M7', implemented: false, group: 'activity', description: 'Strength, cardio, scheduling & workout history' },
   { key: 'sleep', label: 'Sleep Tracker', path: '/app/sleep', milestone: 'M7', implemented: false, group: 'activity', description: 'Sleep duration, consistency & weekly rest analysis' },
@@ -301,3 +301,4 @@ export const FITMIND_NAV_ITEMS: AppNavItem[] = [
 ];
 
 export * from './m2';
+export * from './m3';

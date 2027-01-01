@@ -112,13 +112,13 @@ export function NotificationsPage() {
     <Box>
       <PageHeader
         title="Notifications"
-        subtitle="Persistently scheduled reminders dispatched via MongoDB & Render Cron Jobs (zero in-memory timers)."
+        subtitle="Scheduled reminders for meals, hydration, workouts, sleep, and check-ins."
         badge={
           <Chip
             size="small"
             variant="outlined"
             color={statusQuery.data?.configured ? 'primary' : 'warning'}
-            label={statusQuery.data?.configured ? 'FCM Ready' : 'FCM Pending Creds'}
+            label={statusQuery.data?.configured ? 'Push Ready' : 'In-App Reminders Only'}
           />
         }
         action={
@@ -130,7 +130,7 @@ export function NotificationsPage() {
 
       {!statusQuery.data?.configured && (
         <Alert severity="info" sx={{ mb: 2.5 }}>
-          Firebase Cloud Messaging (FCM) Web Push credentials are not yet configured. In-app reminders persist and schedule cleanly in MongoDB; push delivery is never simulated.
+          Browser push notifications aren&apos;t enabled on this server yet. Your reminders still save and appear right here in your inbox.
         </Alert>
       )}
 

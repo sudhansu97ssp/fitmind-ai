@@ -25,7 +25,7 @@ export function ModuleRoadmapPage({ item }: { item: AppNavItem }) {
             size="small"
             color="secondary"
             variant="outlined"
-            label={`Scheduled · ${item.milestone}`}
+            label="Coming soon"
           />
         }
       />
@@ -45,11 +45,9 @@ export function ModuleRoadmapPage({ item }: { item: AppNavItem }) {
             >
               <ConstructionOutlined />
             </Stack>
-            <Typography variant="h6">Not implemented yet ({item.milestone})</Typography>
+            <Typography variant="h6">Coming soon</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.65 }}>
-              FitMind AI strictly avoids fake UI or mock metrics. This module will be unlocked only
-              once its Mongoose schema, NestJS API endpoints, authorization checks, frontend views,
-              and automated tests are complete.
+              This feature is currently under active development and will appear here once it is ready to use.
             </Typography>
             <Button
               component={RouterLink}

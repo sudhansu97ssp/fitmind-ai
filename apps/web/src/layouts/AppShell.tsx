@@ -187,7 +187,7 @@ export function AppShell() {
         {!item.implemented && (
           <Chip
             size="small"
-            label={item.milestone}
+            label="Soon"
             sx={{
               height: 19,
               fontSize: '0.65rem',
@@ -262,7 +262,7 @@ export function AppShell() {
               variant="overline"
               sx={{ px: 2.5, display: 'block', mb: 0.75, color: 'text.secondary', fontWeight: 700 }}
             >
-              Planned Roadmap
+              Coming Soon
             </Typography>
             <List disablePadding>{plannedItems.map(renderNavItem)}</List>
           </>
@@ -298,7 +298,7 @@ export function AppShell() {
               {user?.name ?? 'Member'}
             </Typography>
             <Typography variant="caption" color="text.secondary" noWrap display="block">
-              {user?.planTier === 'premium' ? 'Premium Plan' : 'Free Plan'} · R3
+              {user?.planTier === 'premium' ? 'Premium Plan' : 'Free Plan'}
             </Typography>
           </Box>
         </Stack>
@@ -361,7 +361,7 @@ export function AppShell() {
                 <Chip
                   size="small"
                   variant="outlined"
-                  label="FitMind AI · M9 + R1–R3 Live"
+                  label="Personal Health Workspace"
                   sx={{
                     borderColor: alpha(theme.palette.primary.main, 0.35),
                     color: 'primary.main',

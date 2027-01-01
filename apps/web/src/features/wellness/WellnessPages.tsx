@@ -254,7 +254,7 @@ export function DocumentsPage() {
     <Box>
       <PageHeader title="Health Documents" subtitle="Structured lab marker extraction with out-of-range flags and questions for your doctor — never a medical diagnosis." />
       <Alert severity="info" sx={{ mb: 2.5 }}>
-        Binary PDF file uploads require private encrypted object storage (S3/R2) — never stored on Render local disk. Paste extracted report text below when both <strong>Health Documents</strong> and <strong>AI Processing</strong> consents are enabled.
+        Direct PDF uploads require encrypted file storage to be enabled. In the meantime, paste your lab report text below with both <strong>Health Documents</strong> and <strong>AI Processing</strong> consents enabled.
       </Alert>
       {!allowed && <Alert severity="warning" sx={{ mb: 2.5 }}>Enable both Health Documents and AI Processing consents in Settings to analyze reports.</Alert>}
       <Card sx={{ mb: 3 }}>

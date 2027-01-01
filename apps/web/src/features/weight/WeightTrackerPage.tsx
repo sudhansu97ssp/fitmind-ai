@@ -633,11 +633,9 @@ export function WeightTrackerPage() {
               <PhotoCameraOutlined color="secondary" sx={{ fontSize: 40 }} />
               <Typography variant="h6">Private Progress Photos</Typography>
               <Typography variant="body2" color="text.secondary">
-                Progress photo uploads require private object storage credentials (S3/R2 or
-                authenticated Cloudinary) and your explicit <code>photoStorage</code> consent.
-                Uploads are currently paused honestly until storage is configured.
+                Progress photo uploads require private encrypted storage to be enabled, along with your photo storage consent in Settings. Uploads are paused until that&apos;s ready.
               </Typography>
-              <Chip label="Pending Storage Config" color="warning" variant="outlined" />
+              <Chip label="Coming Soon" color="warning" variant="outlined" />
             </Stack>
           </CardContent>
         </Card>

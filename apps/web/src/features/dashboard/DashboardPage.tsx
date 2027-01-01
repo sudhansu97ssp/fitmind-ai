@@ -32,7 +32,6 @@ import {
   YAxis,
 } from 'recharts';
 import {
-  FITMIND_NAV_ITEMS,
   type ApiSuccessResponse,
   type DailyNutritionTotalsDto,
   type HealthCalculationResult,
@@ -91,8 +90,6 @@ export function DashboardPage() {
   const profile = profileQuery.data;
   const calc = calcQuery.data;
   const weight = weightQuery.data;
-  const activeCount = FITMIND_NAV_ITEMS.filter((i) => i.implemented).length;
-  const totalCount = FITMIND_NAV_ITEMS.length;
 
   const handleResendVerification = async () => {
     try {
@@ -114,15 +111,7 @@ export function DashboardPage() {
     <Box>
       <PageHeader
         title={`Welcome, ${user?.name?.split(' ')[0] ?? 'there'}`}
-        subtitle="Your live FitMind AI health command center — all values come deterministically from your MongoDB records."
-        badge={
-          <Chip
-            size="small"
-            color="primary"
-            variant="outlined"
-            label={`${activeCount}/${totalCount} modules live`}
-          />
-        }
+        subtitle="Your personal health overview, powered by your logged data."
         action={
           <Button
             component={RouterLink}

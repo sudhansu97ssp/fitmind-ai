@@ -365,7 +365,7 @@ export function FoodTrackerPage() {
       </Grid>
 
       <Alert severity="info" sx={{ mt: 3 }}>
-        Food photo recognition (multimodal Gemini) arrives in Milestone 5. System nutrition values are standard reference estimates tagged with their provenance (<code>ifct_2017</code> / <code>usda_fdc</code> / <code>user_custom</code>).
+        Reference nutrition values are labeled by source (Indian food composition tables, USDA database, or your custom entries).
       </Alert>
 
       {/* Log Selected Food Dialog */}

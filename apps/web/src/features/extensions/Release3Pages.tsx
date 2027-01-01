@@ -599,7 +599,7 @@ export function WorkoutFormPage() {
     <Box>
       <PageHeader
         title="Workout Form Assistant"
-        subtitle="Get structured technique cues from self-reported observations. Automated video pose-estimation requires external video storage & CV workers."
+        subtitle="Get structured technique cues from what you feel or notice. Automated video analysis isn't enabled yet."
         action={
           <Button
             size="small"

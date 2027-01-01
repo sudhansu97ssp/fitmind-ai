@@ -272,7 +272,7 @@ export function SettingsPage() {
         <DialogTitle>Delete your FitMind AI account?</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            This permanently deletes your account, active sessions, and stored health profile from MongoDB. This action cannot be undone.
+            This permanently deletes your account, active sessions, and all stored health data. This action cannot be undone.
           </DialogContentText>
         </DialogContent>
         <DialogActions>
@@ -284,7 +284,7 @@ export function SettingsPage() {
       </Dialog>
 
       <Alert severity="info" sx={{ mt: 3 }}>
-        FitMind AI never uses hardcoded production data or simulates privacy actions. All exports, revocations, consents, and deletions execute directly against MongoDB.
+        Your privacy actions — exports, session revocations, consent updates, and account deletion — take effect immediately.
       </Alert>
     </Box>
   );

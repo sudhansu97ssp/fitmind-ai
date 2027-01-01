@@ -87,7 +87,7 @@ export function ReportsPage() {
     <Box>
       <PageHeader
         title="Reports & Analytics"
-        subtitle="Real MongoDB rollups across nutrition, hydration, weight, sleep, steps, and workouts with CSV & PDF export."
+        subtitle="Trends across your nutrition, hydration, weight, sleep, steps, and workouts with CSV & PDF export."
         action={
           <Stack direction="row" spacing={1}>
             <Button variant="outlined" size="small" startIcon={<DownloadOutlined fontSize="small" />} onClick={() => downloadFile('csv')}>

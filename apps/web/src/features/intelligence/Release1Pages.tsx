@@ -285,7 +285,7 @@ export function HealthInsightsPage() {
     <Box>
       <PageHeader
         title="Health Insights & Patterns"
-        subtitle="Statistical Pearson correlations (never claiming causation) and deduped proactive AI recommendations."
+        subtitle="Discover trends across your logged health data (correlations don't imply causation) and personalized daily suggestions."
         action={
           <Stack direction="row" spacing={1}>
             <Button size="small" variant="outlined" startIcon={<RefreshOutlined fontSize="small" />} onClick={() => evalMut.mutate()}>

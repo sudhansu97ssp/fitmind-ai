@@ -39,13 +39,16 @@ async function startDev() {
   const logger = new Logger('DevInMemory');
   let mongod: MongoMemoryServer | undefined;
 
-  if (!process.env.MONGODB_URI) {
+  const existingUri = process.env.MONGODB_URI ?? '';
+  const isPlaceholder = !existingUri || /<username>|<password>|<cluster>/i.test(existingUri);
+  if (isPlaceholder) {
+    // Also check root .env in case user copied .env.example with placeholders
     mongod = await MongoMemoryServer.create({
       instance: { launchTimeout: 30000 },
     });
     process.env.MONGODB_URI = mongod.getUri('fitmind_dev');
     logger.warn(
-      'MONGODB_URI not set — running local ephemeral MongoDB (data resets on restart). Add MONGODB_URI to apps/api/.env for persistent MongoDB Atlas.',
+      'MONGODB_URI not set (or still contains placeholder values) — running local ephemeral MongoDB (data resets on restart). Add your real MongoDB Atlas URI to apps/api/.env or root .env.',
     );
   }
 

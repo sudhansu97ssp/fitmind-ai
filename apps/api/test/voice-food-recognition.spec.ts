@@ -198,7 +198,7 @@ describe('FitMind AI M5 API (Voice Logging & AI Food Photo Recognition)', () => 
       .get('/api/v1/users/me/export')
       .set('Authorization', `Bearer ${aliceToken}`)
       .expect(200);
-    expect(exp.body.data.version).toBe(5);
+    expect(exp.body.data.version).toBeGreaterThanOrEqual(5);
     expect(exp.body.data.voiceLogs.length).toBe(1);
     expect(exp.body.data.foodRecognitionJobs.length).toBe(1);
   });

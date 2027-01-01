@@ -277,7 +277,7 @@ export function AppShell() {
               {user?.name ?? 'Member'}
             </Typography>
             <Typography variant="caption" color="text.secondary" noWrap display="block">
-              {user?.planTier === 'premium' ? 'Premium Plan' : 'Free Plan'} · M4
+              {user?.planTier === 'premium' ? 'Premium Plan' : 'Free Plan'} · M6
             </Typography>
           </Box>
         </Stack>
@@ -340,7 +340,7 @@ export function AppShell() {
                 <Chip
                   size="small"
                   variant="outlined"
-                  label="Milestone 5 · Voice, Photo & Mobile"
+                  label="Milestone 6 · Timeline & Notifications"
                   sx={{
                     borderColor: alpha(theme.palette.primary.main, 0.35),
                     color: 'primary.main',

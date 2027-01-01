@@ -150,6 +150,8 @@ export class UsersService {
       aiRecommendations,
       voiceLogs,
       foodRecognitionJobs,
+      healthEvents,
+      notifications,
     ] = await Promise.all([
       this.profileModel.findOne({ userId: oid }).lean(),
       this.connection.collection('weight_logs').find({ userId: oid }).sort({ loggedAt: -1 }).toArray(),
@@ -162,6 +164,8 @@ export class UsersService {
       this.connection.collection('ai_recommendations').find({ userId: oid }).sort({ generatedAt: -1 }).toArray(),
       this.connection.collection('voice_logs').find({ userId: oid }).sort({ createdAt: -1 }).toArray(),
       this.connection.collection('food_recognition_jobs').find({ userId: oid }).sort({ createdAt: -1 }).toArray(),
+      this.connection.collection('health_events').find({ userId: oid }).sort({ occurredAt: -1 }).toArray(),
+      this.connection.collection('notifications').find({ userId: oid }).sort({ scheduledFor: -1 }).toArray(),
     ]);
 
     await this.audit.record({
@@ -175,7 +179,7 @@ export class UsersService {
 
     return {
       exportedAt: new Date().toISOString(),
-      version: 5,
+      version: 6,
       account: toAuthUserDto(user),
       healthProfile: profile
         ? { ...profile, _id: profile._id.toString(), userId: profile.userId.toString() }
@@ -190,6 +194,8 @@ export class UsersService {
       aiRecommendations,
       voiceLogs,
       foodRecognitionJobs,
+      healthEvents,
+      notifications,
     };
   }
 
@@ -215,6 +221,11 @@ export class UsersService {
       this.connection.collection('ai_usage_logs').deleteMany({ userId: oid }),
       this.connection.collection('voice_logs').deleteMany({ userId: oid }),
       this.connection.collection('food_recognition_jobs').deleteMany({ userId: oid }),
+      this.connection.collection('health_events').deleteMany({ userId: oid }),
+      this.connection.collection('notifications').deleteMany({ userId: oid }),
+      this.connection.collection('notification_preferences').deleteMany({ userId: oid }),
+      this.connection.collection('notification_subscriptions').deleteMany({ userId: oid }),
+      this.connection.collection('outbox_events').deleteMany({ userId: oid }),
     ]);
     const res = await this.userModel.deleteOne({ _id: oid });
     if (res.deletedCount === 0) {

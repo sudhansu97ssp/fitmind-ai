@@ -87,3 +87,46 @@ services:
         value: FitMind AI
       - key: VITE_APP_ENV
         value: production
+
+  # ------------------------------------------
+  # Render Cron Jobs (Persistent MongoDB + Atomic Claims)
+  # ------------------------------------------
+  - type: cron
+    name: fitmind-cron-outbox
+    runtime: node
+    region: singapore
+    schedule: "*/5 * * * *"
+    buildCommand: npm ci && npm run build:shared && npm run build:api
+    startCommand: node apps/api/dist/jobs/run.js outbox-dispatch
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: COOKIE_SECRET
+        sync: false
+
+  - type: cron
+    name: fitmind-cron-notifications
+    runtime: node
+    region: singapore
+    schedule: "*/5 * * * *"
+    buildCommand: npm ci && npm run build:shared && npm run build:api
+    startCommand: node apps/api/dist/jobs/run.js notifications-dispatch
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: COOKIE_SECRET
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false

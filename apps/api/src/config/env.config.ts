@@ -41,6 +41,10 @@ const envSchema = z.object({
   GEMINI_MODEL_PRO: z.string().default('gemini-3.5-flash-lite'),
   GEMINI_MODEL_VISION: z.string().default('gemini-3.5-flash-lite'),
 
+  FIREBASE_PROJECT_ID: z.string().optional(),
+  FIREBASE_CLIENT_EMAIL: z.string().optional(),
+  FIREBASE_PRIVATE_KEY: z.string().optional(),
+
   SWAGGER_ENABLED: z
     .enum(['true', 'false'])
     .optional()

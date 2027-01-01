@@ -10,7 +10,9 @@ import { ResponseEnvelopeInterceptor } from './common/response-envelope.intercep
 import { HealthCheckModule } from './health-check/health-check.module';
 import { EmailModule } from './providers/email/email.module';
 import { AiModule } from './providers/ai/ai.module';
+import { PushModule } from './providers/notifications/push.module';
 import { AuditModule } from './modules/audit/audit.module';
+import { OutboxModule } from './modules/outbox/outbox.module';
 import { UsersModule } from './modules/users/users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health';
@@ -22,6 +24,8 @@ import { AiCoachModule } from './modules/ai-coach/ai-coach.module';
 import { OrchestratorModule } from './modules/orchestrator/orchestrator.module';
 import { VoiceModule } from './modules/voice/voice.module';
 import { FoodRecognitionModule } from './modules/food-recognition/food-recognition.module';
+import { TimelineModule } from './modules/timeline/timeline.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
 
 @Module({
@@ -50,7 +54,9 @@ import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
     }),
     EmailModule,
     AiModule,
+    PushModule,
     AuditModule,
+    OutboxModule,
     UsersModule,
     HealthCheckModule,
     AuthModule,
@@ -63,6 +69,8 @@ import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
     OrchestratorModule,
     VoiceModule,
     FoodRecognitionModule,
+    TimelineModule,
+    NotificationsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

@@ -10,7 +10,7 @@
 
 | Track | Status | Notes |
 | --- | --- | --- |
-| Repository & GitHub | In Progress | Bootstrapping `sudhansu97ssp/fitmind-ai` (baseline docs only; no app code) |
+| Repository & GitHub | Complete | Created private repo `sudhansu97ssp/fitmind-ai` and pushed baseline docs on `main` |
 | Master Specification | **Blocked / Missing** | FitMind AI master specification document has not yet been provided |
 | Architecture Approval | **Pending Review** | Draft 10-point plan committed in `ARCHITECTURE_PLAN.md`; awaiting spec & sign-off |
 | Application Code | Not Started | Intentionally held until architecture approval |
@@ -84,7 +84,7 @@ _None yet._ Only repository bootstrap documentation (`README.md`, `.gitignore`, 
 
 | Service | Purpose | Status | Notes |
 | --- | --- | --- | --- |
-| GitHub (`sudhansu97ssp/fitmind-ai`) | Source control & CI | In Progress | Repository being created |
+| GitHub (`sudhansu97ssp/fitmind-ai`) | Source control & CI | Connected (Private) | Created and pushed `main`; GitHub Actions CI pending M1 |
 | Google Gemini API (`@google/genai`) | AI Coach, plan generation, meal parsing, weekly insights | Not Configured | Requires `GEMINI_API_KEY` |
 | Render | Hosting (Static Site + Web Service + Managed Postgres) | Not Configured | Blueprint planned in `render.yaml` |
 | Google OAuth 2.0 | Social sign-in | Not Configured | Optional/pending spec confirmation |

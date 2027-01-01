@@ -217,7 +217,7 @@ export interface AppNavItem {
   key: string;
   label: string;
   path: string;
-  milestone: 'M1' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | 'M7' | 'M8';
+  milestone: 'M1' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | 'M7' | 'M8' | 'R1' | 'R2' | 'R3';
   implemented: boolean;
   group: 'core' | 'nutrition' | 'activity' | 'intelligence' | 'tracking' | 'system';
   description: string;
@@ -243,6 +243,10 @@ export const FITMIND_NAV_ITEMS: AppNavItem[] = [
   { key: 'reports', label: 'Reports & Analytics', path: '/app/reports', milestone: 'M8', implemented: true, group: 'system', description: 'Daily, weekly & monthly reports with PDF/CSV export' },
   { key: 'notifications', label: 'Notifications', path: '/app/notifications', milestone: 'M6', implemented: true, group: 'system', description: 'FCM Web Push, quiet hours, timezone & reminder history' },
   { key: 'settings', label: 'Settings', path: '/app/settings', milestone: 'M1', implemented: true, group: 'system', description: 'Theme, active sessions, privacy consents, data export & deletion' },
+  // Release 1 Extensions — Core Intelligence
+  { key: 'digital-twin', label: 'Digital Twin', path: '/app/digital-twin', milestone: 'R1', implemented: true, group: 'intelligence', description: 'Longitudinal personal health representation (7d/30d/90d/1y)' },
+  { key: 'simulator', label: 'What-if Simulator', path: '/app/simulator', milestone: 'R1', implemented: true, group: 'intelligence', description: 'Deterministic lifestyle scenario projections & comparisons' },
+  { key: 'insights', label: 'Health Insights', path: '/app/insights', milestone: 'R1', implemented: true, group: 'intelligence', description: 'Statistical health pattern detection & correlation analysis' },
 ];
 
 export * from './m2';
@@ -251,3 +255,4 @@ export * from './m4';
 export * from './m5';
 export * from './m6';
 export * from './m7';
+export * from './ext-r1';

@@ -33,6 +33,7 @@ import { NotificationsPage } from './features/notifications/NotificationsPage';
 import { ActivityPage, SleepPage, WorkoutsPage } from './features/wellness/MovementPages';
 import { DocumentsPage, GroceryPage, HabitsPage, JournalPage } from './features/wellness/WellnessPages';
 import { ReportsPage } from './features/reports/ReportsPage';
+import { DigitalTwinPage, HealthInsightsPage, SimulatorPage } from './features/intelligence/Release1Pages';
 import { ModuleRoadmapPage } from './features/roadmap/ModuleRoadmapPage';
 import { AdminPage } from './features/admin/AdminPage';
 
@@ -140,6 +141,9 @@ export function App() {
               <Route path="grocery" element={<GroceryPage />} />
               <Route path="documents" element={<DocumentsPage />} />
               <Route path="reports" element={<ReportsPage />} />
+              <Route path="digital-twin" element={<DigitalTwinPage />} />
+              <Route path="simulator" element={<SimulatorPage />} />
+              <Route path="insights" element={<HealthInsightsPage />} />
               <Route path="settings" element={<SettingsPage />} />
               {plannedItems.map((item) => (
                 <Route

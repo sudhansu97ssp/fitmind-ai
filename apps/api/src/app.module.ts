@@ -32,6 +32,10 @@ import { GroceryModule } from './modules/grocery/grocery.module';
 import { DocumentsModule } from './modules/documents/documents.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { DigitalTwinModule } from './modules/digital-twin/digital-twin.module';
+import { SimulationsModule } from './modules/simulations/simulations.module';
+import { ProactiveAssistantModule } from './modules/proactive-assistant/proactive-assistant.module';
+import { PatternsModule } from './modules/patterns/patterns.module';
 import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
 
 @Module({
@@ -83,6 +87,10 @@ import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
     DocumentsModule,
     ReportsModule,
     AdminModule,
+    DigitalTwinModule,
+    SimulationsModule,
+    ProactiveAssistantModule,
+    PatternsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

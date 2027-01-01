@@ -259,6 +259,10 @@ export class UsersService {
       this.connection.collection('grocery_items').deleteMany({ userId: oid }),
       this.connection.collection('recipes').deleteMany({ userId: oid }),
       this.connection.collection('health_documents').deleteMany({ userId: oid }),
+      this.connection.collection('digital_twin_snapshots').deleteMany({ userId: oid }),
+      this.connection.collection('health_scenarios').deleteMany({ userId: oid }),
+      this.connection.collection('proactive_alerts').deleteMany({ userId: oid }),
+      this.connection.collection('health_pattern_insights').deleteMany({ userId: oid }),
     ]);
     const res = await this.userModel.deleteOne({ _id: oid });
     if (res.deletedCount === 0) {

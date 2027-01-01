@@ -38,6 +38,7 @@ import type {
   MealType,
 } from '@fitmind/shared';
 import { PageHeader } from '../../components/PageHeader';
+import { FoodPhotoCard } from '../food-recognition/FoodPhotoCard';
 import { apiClient, getApiErrorMessage } from '../../lib/api';
 import { useUiStore } from '../../stores/ui.store';
 
@@ -165,6 +166,9 @@ export function FoodTrackerPage() {
           </Button>
         }
       />
+
+      {/* AI Food Photo Recognition */}
+      <FoodPhotoCard />
 
       {/* Daily Totals vs Target */}
       <Card sx={{ mb: 3 }}>

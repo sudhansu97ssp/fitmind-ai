@@ -47,11 +47,13 @@ import {
   WaterDropOutlined,
   AssessmentOutlined,
   MenuBookOutlined,
+  MicNoneOutlined,
 } from '@mui/icons-material';
 import { useState, type ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { FITMIND_NAV_ITEMS, type AppNavItem } from '@fitmind/shared';
 import { FitMindLogo } from '../components/FitMindLogo';
+import { VoiceLogDialog } from '../features/voice-logging/VoiceLogDialog';
 import { apiClient } from '../lib/api';
 import { useAuthStore } from '../stores/auth.store';
 import { useUiStore } from '../stores/ui.store';
@@ -93,6 +95,7 @@ export function AppShell() {
   const toggleTheme = useUiStore((s) => s.toggleTheme);
   const mobileNavOpen = useUiStore((s) => s.mobileNavOpen);
   const setMobileNavOpen = useUiStore((s) => s.setMobileNavOpen);
+  const setVoiceDialogOpen = useUiStore((s) => s.setVoiceDialogOpen);
   const toast = useUiStore((s) => s.toast);
   const clearToast = useUiStore((s) => s.clearToast);
   const showToast = useUiStore((s) => s.showToast);
@@ -337,7 +340,7 @@ export function AppShell() {
                 <Chip
                   size="small"
                   variant="outlined"
-                  label="Milestone 4 · AI Coach & Daily Plan"
+                  label="Milestone 5 · Voice, Photo & Mobile"
                   sx={{
                     borderColor: alpha(theme.palette.primary.main, 0.35),
                     color: 'primary.main',
@@ -348,6 +351,15 @@ export function AppShell() {
             </Stack>
 
             <Stack direction="row" spacing={1} alignItems="center">
+              <Tooltip title="Voice health logging">
+                <IconButton
+                  onClick={() => setVoiceDialogOpen(true)}
+                  aria-label="Open voice logging"
+                  color="primary"
+                >
+                  <MicNoneOutlined fontSize="small" />
+                </IconButton>
+              </Tooltip>
               <Tooltip title={`Switch to ${themeMode === 'dark' ? 'light' : 'dark'} theme`}>
                 <IconButton onClick={toggleTheme} aria-label="Toggle theme">
                   {themeMode === 'dark' ? (
@@ -430,13 +442,136 @@ export function AppShell() {
             width: '100%',
             maxWidth: 1280,
             mx: 'auto',
-            px: { xs: 2, sm: 3, md: 4 },
-            py: { xs: 3, md: 4 },
+            px: { xs: 1.75, sm: 3, md: 4 },
+            pt: { xs: 2.5, md: 4 },
+            pb: { xs: 11, lg: 4 },
           }}
         >
           <Outlet />
         </Box>
       </Box>
+
+      {/* Mobile Bottom Navigation Bar */}
+      {!isDesktop && (
+        <Box
+          component="nav"
+          aria-label="Mobile navigation"
+          sx={{
+            position: 'fixed',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            zIndex: 1200,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-around',
+            bgcolor: alpha(theme.palette.background.paper, 0.94),
+            backdropFilter: 'blur(16px)',
+            borderTop: `1px solid ${theme.palette.divider}`,
+            pt: 0.75,
+            pb: 'calc(0.5rem + env(safe-area-inset-bottom))',
+          }}
+        >
+          {[
+            { label: 'Home', path: '/app', icon: <DashboardOutlined fontSize="small" /> },
+            { label: 'Food', path: '/app/food', icon: <RestaurantOutlined fontSize="small" /> },
+          ].map((nav) => {
+            const active =
+              nav.path === '/app'
+                ? location.pathname === '/app'
+                : location.pathname.startsWith(nav.path);
+            return (
+              <Box
+                key={nav.path}
+                component="button"
+                type="button"
+                onClick={() => handleNav(nav.path)}
+                sx={{
+                  background: 'none',
+                  border: 'none',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 0.25,
+                  px: 1.5,
+                  py: 0.5,
+                  cursor: 'pointer',
+                  color: active ? 'primary.main' : 'text.secondary',
+                }}
+              >
+                {nav.icon}
+                <Typography variant="caption" sx={{ fontSize: '0.68rem', fontWeight: active ? 700 : 500 }}>
+                  {nav.label}
+                </Typography>
+              </Box>
+            );
+          })}
+
+          <IconButton
+            onClick={() => setVoiceDialogOpen(true)}
+            aria-label="Quick voice log"
+            sx={{
+              width: 48,
+              height: 48,
+              mt: -2.25,
+              color: '#FFFFFF',
+              background: 'linear-gradient(135deg, #059669 0%, #0D9488 100%)',
+              boxShadow: '0 6px 18px rgba(5,150,105,0.38)',
+              '&:hover': { filter: 'brightness(1.06)' },
+            }}
+          >
+            <MicNoneOutlined />
+          </IconButton>
+
+          <Box
+            component="button"
+            type="button"
+            onClick={() => handleNav('/app/weight')}
+            sx={{
+              background: 'none',
+              border: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 0.25,
+              px: 1.5,
+              py: 0.5,
+              cursor: 'pointer',
+              color: location.pathname.startsWith('/app/weight') ? 'primary.main' : 'text.secondary',
+            }}
+          >
+            <ScaleOutlined fontSize="small" />
+            <Typography variant="caption" sx={{ fontSize: '0.68rem', fontWeight: 500 }}>
+              Weight
+            </Typography>
+          </Box>
+
+          <Box
+            component="button"
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            sx={{
+              background: 'none',
+              border: 'none',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 0.25,
+              px: 1.5,
+              py: 0.5,
+              cursor: 'pointer',
+              color: 'text.secondary',
+            }}
+          >
+            <MenuOutlined fontSize="small" />
+            <Typography variant="caption" sx={{ fontSize: '0.68rem', fontWeight: 500 }}>
+              More
+            </Typography>
+          </Box>
+        </Box>
+      )}
+
+      <VoiceLogDialog />
 
       <Snackbar
         open={Boolean(toast)}

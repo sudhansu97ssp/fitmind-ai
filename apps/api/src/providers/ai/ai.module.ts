@@ -84,10 +84,25 @@ export interface GenerateStructuredResult<T> {
 
 export const AI_PROVIDER = Symbol('AI_PROVIDER');
 
+export interface GenerateStructuredFromImageOptions<T> {
+  userId: string;
+  feature: string;
+  promptVersion: string;
+  systemInstruction: string;
+  userPrompt: string;
+  imageBase64: string;
+  mimeType: string;
+  schema: ZodSchema<T>;
+  temperature?: number;
+}
+
 export interface AiProvider {
   isConfigured(): boolean;
   generateStructured<T>(
     options: GenerateStructuredOptions<T>,
+  ): Promise<GenerateStructuredResult<T>>;
+  generateStructuredFromImage<T>(
+    options: GenerateStructuredFromImageOptions<T>,
   ): Promise<GenerateStructuredResult<T>>;
 }
 
@@ -229,6 +244,110 @@ export class GeminiAiProvider implements AiProvider {
       code: 'AI_GENERATION_FAILED',
       message: `Unable to generate a validated AI response right now (${lastError.slice(0, 180)}). No mock data was returned.`,
     });
+  }
+
+  async generateStructuredFromImage<T>(
+    options: GenerateStructuredFromImageOptions<T>,
+  ): Promise<GenerateStructuredResult<T>> {
+    const apiKey = this.config.get('GEMINI_API_KEY', { infer: true });
+    if (!apiKey || apiKey.trim().length <= 10) {
+      throw new ServiceUnavailableException({
+        code: 'AI_NOT_CONFIGURED',
+        message: 'Google Gemini API is not configured on this server yet.',
+      });
+    }
+
+    const model = this.config.get('GEMINI_MODEL_VISION', { infer: true });
+    const ai = new GoogleGenAI({ apiKey });
+    const start = Date.now();
+
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                inlineData: {
+                  mimeType: options.mimeType,
+                  data: options.imageBase64,
+                },
+              },
+              { text: options.userPrompt },
+            ],
+          },
+        ],
+        config: {
+          systemInstruction: options.systemInstruction,
+          responseMimeType: 'application/json',
+          temperature: options.temperature ?? 0.25,
+        },
+      });
+
+      const inTok = response.usageMetadata?.promptTokenCount ?? 0;
+      const outTok = response.usageMetadata?.candidatesTokenCount ?? 0;
+      const parsedJson: unknown = JSON.parse(extractJsonText(response.text ?? ''));
+      const validated = options.schema.safeParse(parsedJson);
+      const latencyMs = Date.now() - start;
+
+      if (!validated.success) {
+        const errText = validated.error.issues
+          .slice(0, 4)
+          .map((i) => `${i.path.join('.')}: ${i.message}`)
+          .join('; ');
+        await this.logUsage(
+          { ...options, tier: 'fast' },
+          model,
+          inTok,
+          outTok,
+          latencyMs,
+          'invalid_output',
+          errText,
+        );
+        throw new BadGatewayException({
+          code: 'AI_INVALID_VISION_OUTPUT',
+          message: `Image analysis returned an invalid format (${errText}). Please try a clearer photo or log manually.`,
+        });
+      }
+
+      await this.logUsage(
+        { ...options, tier: 'fast' },
+        model,
+        inTok,
+        outTok,
+        latencyMs,
+        'ok',
+        null,
+      );
+
+      return {
+        data: validated.data,
+        model,
+        promptVersion: options.promptVersion,
+        inputTokens: inTok,
+        outputTokens: outTok,
+        latencyMs,
+      };
+    } catch (err) {
+      if (err instanceof BadGatewayException || err instanceof ServiceUnavailableException) {
+        throw err;
+      }
+      const msg = err instanceof Error ? err.message : 'Vision request failed';
+      await this.logUsage(
+        { ...options, tier: 'fast' },
+        model,
+        0,
+        0,
+        Date.now() - start,
+        'error',
+        msg.slice(0, 300),
+      );
+      throw new BadGatewayException({
+        code: 'AI_VISION_FAILED',
+        message: `Food image recognition failed (${msg.slice(0, 160)}). Please try again or log manually.`,
+      });
+    }
   }
 
   private async logUsage<T>(

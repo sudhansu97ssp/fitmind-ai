@@ -24,11 +24,13 @@ interface UiState {
   themeMode: ThemeMode;
   sidebarOpen: boolean;
   mobileNavOpen: boolean;
+  voiceDialogOpen: boolean;
   toast: ToastMessage | null;
   toggleTheme: () => void;
   setThemeMode: (mode: ThemeMode) => void;
   toggleSidebar: () => void;
   setMobileNavOpen: (open: boolean) => void;
+  setVoiceDialogOpen: (open: boolean) => void;
   showToast: (message: string, severity?: ToastMessage['severity']) => void;
   clearToast: () => void;
 }
@@ -37,6 +39,7 @@ export const useUiStore = create<UiState>((set) => ({
   themeMode: getInitialMode(),
   sidebarOpen: true,
   mobileNavOpen: false,
+  voiceDialogOpen: false,
   toast: null,
   toggleTheme: () =>
     set((state) => {
@@ -58,6 +61,7 @@ export const useUiStore = create<UiState>((set) => ({
   },
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   setMobileNavOpen: (open) => set({ mobileNavOpen: open }),
+  setVoiceDialogOpen: (open) => set({ voiceDialogOpen: open }),
   showToast: (message, severity = 'info') =>
     set({ toast: { id: Date.now(), severity, message } }),
   clearToast: () => set({ toast: null }),

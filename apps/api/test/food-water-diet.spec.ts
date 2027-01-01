@@ -14,6 +14,7 @@ describe('FitMind AI M3 API (Food DB/Logs, Water, AI Diet Planner, Isolation)', 
   const mockAi: jest.Mocked<AiProvider> = {
     isConfigured: jest.fn(() => true),
     generateStructured: jest.fn(),
+    generateStructuredFromImage: jest.fn(),
   };
 
   beforeAll(async () => {

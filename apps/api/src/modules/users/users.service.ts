@@ -148,6 +148,8 @@ export class UsersService {
       mealPlans,
       aiConversations,
       aiRecommendations,
+      voiceLogs,
+      foodRecognitionJobs,
     ] = await Promise.all([
       this.profileModel.findOne({ userId: oid }).lean(),
       this.connection.collection('weight_logs').find({ userId: oid }).sort({ loggedAt: -1 }).toArray(),
@@ -158,6 +160,8 @@ export class UsersService {
       this.connection.collection('meal_plans').find({ userId: oid }).sort({ createdAt: -1 }).toArray(),
       this.connection.collection('ai_conversations').find({ userId: oid }).sort({ lastMessageAt: -1 }).toArray(),
       this.connection.collection('ai_recommendations').find({ userId: oid }).sort({ generatedAt: -1 }).toArray(),
+      this.connection.collection('voice_logs').find({ userId: oid }).sort({ createdAt: -1 }).toArray(),
+      this.connection.collection('food_recognition_jobs').find({ userId: oid }).sort({ createdAt: -1 }).toArray(),
     ]);
 
     await this.audit.record({
@@ -171,7 +175,7 @@ export class UsersService {
 
     return {
       exportedAt: new Date().toISOString(),
-      version: 4,
+      version: 5,
       account: toAuthUserDto(user),
       healthProfile: profile
         ? { ...profile, _id: profile._id.toString(), userId: profile.userId.toString() }
@@ -184,6 +188,8 @@ export class UsersService {
       mealPlans,
       aiConversations,
       aiRecommendations,
+      voiceLogs,
+      foodRecognitionJobs,
     };
   }
 
@@ -207,6 +213,8 @@ export class UsersService {
       this.connection.collection('ai_messages').deleteMany({ userId: oid }),
       this.connection.collection('ai_recommendations').deleteMany({ userId: oid }),
       this.connection.collection('ai_usage_logs').deleteMany({ userId: oid }),
+      this.connection.collection('voice_logs').deleteMany({ userId: oid }),
+      this.connection.collection('food_recognition_jobs').deleteMany({ userId: oid }),
     ]);
     const res = await this.userModel.deleteOne({ _id: oid });
     if (res.deletedCount === 0) {

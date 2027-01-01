@@ -299,7 +299,13 @@ export function WeightTrackerPage() {
         </Card>
       )}
 
-      <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2.5, borderBottom: 1, borderColor: 'divider' }}>
+      <Tabs
+        value={tab}
+        onChange={(_, v) => setTab(v)}
+        variant="scrollable"
+        scrollButtons="auto"
+        sx={{ mb: 2.5, borderBottom: 1, borderColor: 'divider' }}
+      >
         <Tab label="Trends & History" />
         <Tab label="Averages & Scenarios" />
         <Tab label="Body Measurements" />

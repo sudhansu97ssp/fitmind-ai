@@ -248,3 +248,4 @@ export const FITMIND_NAV_ITEMS: AppNavItem[] = [
 export * from './m2';
 export * from './m3';
 export * from './m4';
+export * from './m5';

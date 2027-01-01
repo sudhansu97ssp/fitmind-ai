@@ -1,7 +1,11 @@
-# FitMind AI — Render Infrastructure Blueprint
+# FitMind AI — Render Free-Tier Infrastructure Blueprint
 # Docs: https://render.com/docs/blueprint-spec
-# NOTE: No Redis, BullMQ, Nginx, or self-hosted MongoDB in MVP.
-# Background jobs use persistent MongoDB OutboxEvents + Render Cron Jobs (added in M6).
+# NOTE: Configured for Render Free Tier ($0/mo):
+#   - fitmind-api  (Web Service, plan: free — sleeps after 15 min idle, wakes on request)
+#   - fitmind-web  (Static Site, free)
+# Paid Render Cron Jobs are omitted here because Render Cron Jobs have no free tier.
+# Optional integrations (Resend, Google OAuth, Firebase, S3/R2, Calendar) are documented
+# as comments below so Render does not force empty/dummy secrets during initial Blueprint Apply.
 
 services:
   # ------------------------------------------
@@ -10,49 +14,59 @@ services:
   - type: web
     name: fitmind-api
     runtime: node
-    plan: starter
+    plan: free
     region: singapore
     autoDeploy: true
-    buildCommand: npm ci && npm run build:shared && npm run build:api
+    # --include=dev is required because NODE_ENV=production skips devDependencies during npm ci
+    buildCommand: npm ci --include=dev && npm run build:shared && npm run build:api
     startCommand: node apps/api/dist/main.js
     healthCheckPath: /api/ready
     envVars:
       - key: NODE_ENV
         value: production
+      - key: NODE_VERSION
+        value: "22"
       - key: HOST
         value: 0.0.0.0
       - key: SWAGGER_ENABLED
         value: "false"
+      # Cross-origin cookies for default *.onrender.com domains.
+      # When attaching custom sibling subdomains (app.* + api.*), switch to:
+      #   COOKIE_SAME_SITE=lax
+      #   COOKIE_DOMAIN=.yourdomain.com
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAME_SITE
-        value: lax
+        value: none
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: COOKIE_SECRET
+        generateValue: true
+      # Honest unconfigured default until Resend sender domain is verified
+      - key: EMAIL_PROVIDER
+        value: console
+      # Required secrets prompted on initial Blueprint apply:
       - key: MONGODB_URI
         sync: false
       - key: FRONTEND_URL
         sync: false
       - key: CORS_ORIGINS
         sync: false
-      - key: JWT_ACCESS_SECRET
-        generateValue: true
-      - key: COOKIE_SECRET
-        generateValue: true
-      - key: EMAIL_PROVIDER
-        value: resend
-      - key: RESEND_API_KEY
-        sync: false
-      - key: EMAIL_FROM
-        sync: false
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: GOOGLE_CALLBACK_URL
-        sync: false
       - key: GEMINI_API_KEY
         sync: false
-      - key: INITIAL_ADMIN_EMAIL
-        sync: false
+      # Optional env vars — add later in Render Dashboard -> Environment:
+      # - COOKIE_DOMAIN=.yourdomain.com
+      # - INITIAL_ADMIN_EMAIL=you@yourdomain.com
+      # - EMAIL_PROVIDER=resend
+      # - RESEND_API_KEY=...
+      # - EMAIL_FROM=FitMind AI <noreply@yourdomain.com>
+      # - GOOGLE_CLIENT_ID=...
+      # - GOOGLE_CLIENT_SECRET=...
+      # - GOOGLE_CALLBACK_URL=https://api.yourdomain.com/api/v1/auth/google/callback
+      # - GOOGLE_CALENDAR_OAUTH_ENABLED=true
+      # - FIREBASE_PROJECT_ID=...
+      # - FIREBASE_CLIENT_EMAIL=...
+      # - FIREBASE_PRIVATE_KEY=...
 
   # ------------------------------------------
   # Frontend Web App (React 19 + Vite + MUI PWA)
@@ -60,9 +74,8 @@ services:
   - type: web
     name: fitmind-web
     runtime: static
-    buildCommand: npm ci && npm run build:shared && npm run build:web
+    buildCommand: npm ci --include=dev && npm run build:shared && npm run build:web
     staticPublishPath: apps/web/dist
-    pullRequestPreviewsEnabled: true
     headers:
       - path: /*
         name: X-Frame-Options
@@ -81,52 +94,65 @@ services:
         source: /*
         destination: /index.html
     envVars:
-      - key: VITE_API_BASE_URL
-        sync: false
+      - key: NODE_VERSION
+        value: "22"
       - key: VITE_APP_NAME
         value: FitMind AI
       - key: VITE_APP_ENV
         value: production
+      # Required: set to your deployed fitmind-api URL (e.g. https://fitmind-api.onrender.com)
+      - key: VITE_API_BASE_URL
+        sync: false
+      # Optional — add later in Render Dashboard -> Environment:
+      # - VITE_FIREBASE_VAPID_KEY=...
 
-  # ------------------------------------------
-  # Render Cron Jobs (Persistent MongoDB + Atomic Claims)
-  # ------------------------------------------
-  - type: cron
-    name: fitmind-cron-outbox
-    runtime: node
-    region: singapore
-    schedule: "*/5 * * * *"
-    buildCommand: npm ci && npm run build:shared && npm run build:api
-    startCommand: node apps/api/dist/jobs/run.js outbox-dispatch
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: MONGODB_URI
-        sync: false
-      - key: JWT_ACCESS_SECRET
-        sync: false
-      - key: COOKIE_SECRET
-        sync: false
-
-  - type: cron
-    name: fitmind-cron-notifications
-    runtime: node
-    region: singapore
-    schedule: "*/5 * * * *"
-    buildCommand: npm ci && npm run build:shared && npm run build:api
-    startCommand: node apps/api/dist/jobs/run.js notifications-dispatch
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: MONGODB_URI
-        sync: false
-      - key: JWT_ACCESS_SECRET
-        sync: false
-      - key: COOKIE_SECRET
-        sync: false
-      - key: FIREBASE_PROJECT_ID
-        sync: false
-      - key: FIREBASE_CLIENT_EMAIL
-        sync: false
-      - key: FIREBASE_PRIVATE_KEY
-        sync: false
+# ------------------------------------------
+# Optional Paid Upgrade — Render Cron Jobs (not free tier)
+# To re-enable scheduled outbox & notification dispatch later, upgrade fitmind-api
+# to starter+ and uncomment the jobs below (secrets reuse fitmind-api via fromService):
+#
+#   - type: cron
+#     name: fitmind-cron-outbox
+#     runtime: node
+#     plan: starter
+#     region: singapore
+#     schedule: "*/5 * * * *"
+#     buildCommand: npm ci --include=dev && npm run build:shared && npm run build:api
+#     startCommand: node apps/api/dist/jobs/run.js outbox-dispatch
+#     envVars:
+#       - key: NODE_ENV
+#         value: production
+#       - key: NODE_VERSION
+#         value: "22"
+#       - key: MONGODB_URI
+#         fromService: { type: web, name: fitmind-api, envVarKey: MONGODB_URI }
+#       - key: JWT_ACCESS_SECRET
+#         fromService: { type: web, name: fitmind-api, envVarKey: JWT_ACCESS_SECRET }
+#       - key: COOKIE_SECRET
+#         fromService: { type: web, name: fitmind-api, envVarKey: COOKIE_SECRET }
+#
+#   - type: cron
+#     name: fitmind-cron-notifications
+#     runtime: node
+#     plan: starter
+#     region: singapore
+#     schedule: "*/5 * * * *"
+#     buildCommand: npm ci --include=dev && npm run build:shared && npm run build:api
+#     startCommand: node apps/api/dist/jobs/run.js notifications-dispatch
+#     envVars:
+#       - key: NODE_ENV
+#         value: production
+#       - key: NODE_VERSION
+#         value: "22"
+#       - key: MONGODB_URI
+#         fromService: { type: web, name: fitmind-api, envVarKey: MONGODB_URI }
+#       - key: JWT_ACCESS_SECRET
+#         fromService: { type: web, name: fitmind-api, envVarKey: JWT_ACCESS_SECRET }
+#       - key: COOKIE_SECRET
+#         fromService: { type: web, name: fitmind-api, envVarKey: COOKIE_SECRET }
+#       - key: FIREBASE_PROJECT_ID
+#         fromService: { type: web, name: fitmind-api, envVarKey: FIREBASE_PROJECT_ID }
+#       - key: FIREBASE_CLIENT_EMAIL
+#         fromService: { type: web, name: fitmind-api, envVarKey: FIREBASE_CLIENT_EMAIL }
+#       - key: FIREBASE_PRIVATE_KEY
+#         fromService: { type: web, name: fitmind-api, envVarKey: FIREBASE_PRIVATE_KEY }

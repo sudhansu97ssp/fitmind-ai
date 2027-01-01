@@ -18,6 +18,8 @@ import { WeightModule } from './modules/weight/weight.module';
 import { FoodModule } from './modules/food/food.module';
 import { WaterModule } from './modules/water/water.module';
 import { DietModule } from './modules/diet/diet.module';
+import { AiCoachModule } from './modules/ai-coach/ai-coach.module';
+import { OrchestratorModule } from './modules/orchestrator/orchestrator.module';
 import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
 
 @Module({
@@ -55,6 +57,8 @@ import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
     FoodModule,
     WaterModule,
     DietModule,
+    AiCoachModule,
+    OrchestratorModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

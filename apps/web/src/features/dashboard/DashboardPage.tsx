@@ -475,8 +475,8 @@ export function DashboardPage() {
                 <Stack spacing={1.25}>
                   {[
                     { to: '/app/weight', icon: <ScaleOutlined color="primary" />, title: 'Weight & Body Tracker', desc: 'Logs, plateau analysis & measurements' },
-                    { to: '/app/profile', icon: <PersonOutlineOutlined color="secondary" />, title: 'Health Profile & Calculations', desc: 'BMI, BMR, TDEE, Odisha cuisine & safety flags' },
-                    { to: '/app/settings', icon: <SettingsOutlined color="action" />, title: 'Sessions & Privacy', desc: 'Device revoke, consents & GDPR export' },
+                    { to: '/app/daily-plan', icon: <PersonOutlineOutlined color="secondary" />, title: 'AI Daily Health Plan', desc: 'Orchestrated daily action plan & safety checks' },
+                    { to: '/app/coach', icon: <SettingsOutlined color="action" />, title: 'AI Health Coach', desc: 'Context-aware Gemini chat with history' },
                   ].map((action) => (
                     <Box
                       key={action.to}

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CuisinePreferenceEnum, DietaryPreferenceEnum, ProvenanceSourceEnum } from './index';
+import { CuisinePreferenceEnum, DietaryPreferenceEnum, ProvenanceSourceEnum } from './enums';
 
 // ---------------------------------------------------------------------------
 // Nutrition Provenance & Food Items

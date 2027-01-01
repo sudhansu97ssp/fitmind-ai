@@ -1,72 +1,17 @@
 import { z } from 'zod';
+import {
+  ActivityLevelEnum,
+  BiologicalSexEnum,
+  CuisinePreferenceEnum,
+  DietaryPreferenceEnum,
+  HealthGoalEnum,
+  UnitSystemEnum,
+  type PlanTier,
+  type UserRole,
+  type UserStatus,
+} from './enums';
 
-// ---------------------------------------------------------------------------
-// Core Enums
-// ---------------------------------------------------------------------------
-
-export const UserRoleEnum = z.enum(['user', 'admin']);
-export type UserRole = z.infer<typeof UserRoleEnum>;
-
-export const UserStatusEnum = z.enum(['active', 'suspended', 'pending_delete']);
-export type UserStatus = z.infer<typeof UserStatusEnum>;
-
-export const PlanTierEnum = z.enum(['free', 'premium']);
-export type PlanTier = z.infer<typeof PlanTierEnum>;
-
-export const ProvenanceSourceEnum = z.enum([
-  'manual',
-  'imported',
-  'ai_estimated',
-  'external_provider',
-]);
-export type ProvenanceSource = z.infer<typeof ProvenanceSourceEnum>;
-
-export const BiologicalSexEnum = z.enum(['male', 'female', 'prefer_not_to_say']);
-export type BiologicalSex = z.infer<typeof BiologicalSexEnum>;
-
-export const UnitSystemEnum = z.enum(['metric', 'imperial']);
-export type UnitSystem = z.infer<typeof UnitSystemEnum>;
-
-export const DietaryPreferenceEnum = z.enum([
-  'vegetarian',
-  'vegan',
-  'eggetarian',
-  'non_vegetarian',
-]);
-export type DietaryPreference = z.infer<typeof DietaryPreferenceEnum>;
-
-export const ActivityLevelEnum = z.enum([
-  'sedentary',
-  'lightly_active',
-  'moderately_active',
-  'very_active',
-  'extremely_active',
-]);
-export type ActivityLevel = z.infer<typeof ActivityLevelEnum>;
-
-export const HealthGoalEnum = z.enum([
-  'weight_loss',
-  'weight_gain',
-  'maintain_weight',
-  'muscle_gain',
-  'improve_fitness',
-  'better_sleep',
-  'balanced_nutrition',
-]);
-export type HealthGoal = z.infer<typeof HealthGoalEnum>;
-
-export const CuisinePreferenceEnum = z.enum([
-  'odisha',
-  'north_indian',
-  'south_indian',
-  'east_indian',
-  'west_indian',
-  'continental',
-  'mediterranean',
-  'asian',
-  'other',
-]);
-export type CuisinePreference = z.infer<typeof CuisinePreferenceEnum>;
+export * from './enums';
 
 // ---------------------------------------------------------------------------
 // API Response Envelopes
@@ -288,8 +233,8 @@ export const FITMIND_NAV_ITEMS: AppNavItem[] = [
   { key: 'activity', label: 'Activity Tracker', path: '/app/activity', milestone: 'M7', implemented: false, group: 'activity', description: 'Steps, distance, active minutes & wearable adapter sync' },
   { key: 'workouts', label: 'Workout Planner', path: '/app/workouts', milestone: 'M7', implemented: false, group: 'activity', description: 'Strength, cardio, scheduling & workout history' },
   { key: 'sleep', label: 'Sleep Tracker', path: '/app/sleep', milestone: 'M7', implemented: false, group: 'activity', description: 'Sleep duration, consistency & weekly rest analysis' },
-  { key: 'coach', label: 'AI Health Coach', path: '/app/coach', milestone: 'M4', implemented: false, group: 'intelligence', description: 'Context-aware Gemini health coach with history & guardrails' },
-  { key: 'daily-plan', label: 'AI Daily Plan', path: '/app/daily-plan', milestone: 'M4', implemented: false, group: 'intelligence', description: 'DailyHealthOrchestrator personalized daily action plan' },
+  { key: 'coach', label: 'AI Health Coach', path: '/app/coach', milestone: 'M4', implemented: true, group: 'intelligence', description: 'Context-aware Gemini health coach with history & guardrails' },
+  { key: 'daily-plan', label: 'AI Daily Plan', path: '/app/daily-plan', milestone: 'M4', implemented: true, group: 'intelligence', description: 'DailyHealthOrchestrator personalized daily action plan' },
   { key: 'timeline', label: 'Health Timeline', path: '/app/timeline', milestone: 'M6', implemented: false, group: 'tracking', description: 'Unified chronological HealthEvents across all modules' },
   { key: 'habits', label: 'Habit Tracker', path: '/app/habits', milestone: 'M7', implemented: false, group: 'tracking', description: 'Daily habits, streaks & weekly consistency reports' },
   { key: 'journal', label: 'Health Journal', path: '/app/journal', milestone: 'M7', implemented: false, group: 'tracking', description: 'Mood, energy, stress, hunger & daily notes' },
@@ -302,3 +247,4 @@ export const FITMIND_NAV_ITEMS: AppNavItem[] = [
 
 export * from './m2';
 export * from './m3';
+export * from './m4';

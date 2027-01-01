@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ProvenanceSourceEnum, type ActivityLevel, type BiologicalSex, type HealthGoal } from './index';
+import { ProvenanceSourceEnum, type ActivityLevel, type BiologicalSex, type HealthGoal } from './enums';
 
 // ---------------------------------------------------------------------------
 // Health Calculations (Deterministic Engine)

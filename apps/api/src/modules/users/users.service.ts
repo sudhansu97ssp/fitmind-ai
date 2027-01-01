@@ -146,6 +146,8 @@ export class UsersService {
       foodLogs,
       waterLogs,
       mealPlans,
+      aiConversations,
+      aiRecommendations,
     ] = await Promise.all([
       this.profileModel.findOne({ userId: oid }).lean(),
       this.connection.collection('weight_logs').find({ userId: oid }).sort({ loggedAt: -1 }).toArray(),
@@ -154,6 +156,8 @@ export class UsersService {
       this.connection.collection('food_logs').find({ userId: oid }).sort({ loggedAt: -1 }).toArray(),
       this.connection.collection('water_logs').find({ userId: oid }).sort({ loggedAt: -1 }).toArray(),
       this.connection.collection('meal_plans').find({ userId: oid }).sort({ createdAt: -1 }).toArray(),
+      this.connection.collection('ai_conversations').find({ userId: oid }).sort({ lastMessageAt: -1 }).toArray(),
+      this.connection.collection('ai_recommendations').find({ userId: oid }).sort({ generatedAt: -1 }).toArray(),
     ]);
 
     await this.audit.record({
@@ -167,7 +171,7 @@ export class UsersService {
 
     return {
       exportedAt: new Date().toISOString(),
-      version: 3,
+      version: 4,
       account: toAuthUserDto(user),
       healthProfile: profile
         ? { ...profile, _id: profile._id.toString(), userId: profile.userId.toString() }
@@ -178,6 +182,8 @@ export class UsersService {
       foodLogs,
       waterLogs,
       mealPlans,
+      aiConversations,
+      aiRecommendations,
     };
   }
 
@@ -197,6 +203,10 @@ export class UsersService {
       this.connection.collection('water_logs').deleteMany({ userId: oid }),
       this.connection.collection('water_goals').deleteMany({ userId: oid }),
       this.connection.collection('meal_plans').deleteMany({ userId: oid }),
+      this.connection.collection('ai_conversations').deleteMany({ userId: oid }),
+      this.connection.collection('ai_messages').deleteMany({ userId: oid }),
+      this.connection.collection('ai_recommendations').deleteMany({ userId: oid }),
+      this.connection.collection('ai_usage_logs').deleteMany({ userId: oid }),
     ]);
     const res = await this.userModel.deleteOne({ _id: oid });
     if (res.deletedCount === 0) {

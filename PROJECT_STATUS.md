@@ -1,8 +1,9 @@
 # FitMind AI — Project Status
 
 > **Last Updated:** 2027-01-01  
-> **Current Phase:** Pre-Milestone 1 (Architecture Planning & Repo Bootstrap)  
-> **Policy:** No feature is marked `Complete` merely because its UI exists. A module is `Complete` only when its database schema, backend API, validation/auth, UI integration, error/empty states, and automated tests all pass.
+> **Current Phase:** M0 — Master Specification Reconciled (Awaiting Architecture Approval)  
+> **Repository:** https://github.com/sudhansu97ssp/fitmind-ai (Private)  
+> **Policy:** No feature is marked `Complete` merely because its UI exists. A module is `Complete` only when its Mongoose schema, backend API, validation/auth/ownership checks, frontend integration, loading/empty/error states, and automated tests all pass.
 
 ---
 
@@ -10,73 +11,83 @@
 
 | Track | Status | Notes |
 | --- | --- | --- |
-| Repository & GitHub | Complete | Created private repo `sudhansu97ssp/fitmind-ai` and pushed baseline docs on `main` |
-| Master Specification | **Blocked / Missing** | FitMind AI master specification document has not yet been provided |
-| Architecture Approval | **Pending Review** | Draft 10-point plan committed in `ARCHITECTURE_PLAN.md`; awaiting spec & sign-off |
-| Application Code | Not Started | Intentionally held until architecture approval |
-| Automated Tests | Not Started | Planned in Milestone 1+ |
-| Render Deployment | Not Started | Planned via `render.yaml` Blueprint |
+| Repository & GitHub | Complete | `sudhansu97ssp/fitmind-ai` created (private) and synced on `main` |
+| Master Specification | Received & Reconciled | Full NestJS + MongoDB Atlas + MUI + Gemini + Render spec applied |
+| Architecture Approval | **Pending Sign-off** | Reconciled plan in `ARCHITECTURE_PLAN.md`; awaiting approval to start M1 |
+| Application Code | Not Started | Held until architecture approval per instructions |
+| Automated Tests | Not Started | Jest, React Testing Library, and Playwright planned from M1 |
+| Render Deployment | Not Started | `render.yaml` blueprint planned for M1/M9 |
 
 ---
 
 ## 1. Completed Modules
 
-_None yet._ Only repository bootstrap documentation (`README.md`, `.gitignore`, `ARCHITECTURE_PLAN.md`, `PROJECT_STATUS.md`) has been created.
+_None yet._ Only repository bootstrap and architecture documentation (`README.md`, `.gitignore`, `ARCHITECTURE_PLAN.md`, `PROJECT_STATUS.md`) are committed.
 
 ---
 
-## 2. Pending Modules
+## 2. Pending Modules (Milestones M1–M9)
 
-| Milestone | Module | Status | Acceptance Criteria |
-| --- | --- | --- | --- |
-| M1 | Monorepo Foundation & CI | Not Started | Workspaces, TypeScript strict, ESLint/Prettier, GitHub Actions, health endpoints, Render Blueprint skeleton |
-| M1 | Design System & SaaS Shell | Not Started | Tokens, dark/light theme, core UI primitives, responsive app shell (sidebar/topbar/command bar) |
-| M2 | Auth, RBAC & Onboarding | Not Started | Argon2id signup/login, rotating refresh cookies, logout/reuse detection, Google OAuth, profile & goal onboarding |
-| M3 | Core Fitness & Workout Engine | Not Started | Exercise catalog, workout plans, active session logger, PRs, history & analytics queries |
-| M3 | Nutrition & Hydration Tracking | Not Started | Food/meal logging, daily macro targets, water tracking, trend rollups |
-| M3 | Mind, Mood, Sleep & Habits | Not Started | Check-ins, mood/stress/energy, sleep logs, habit streaks, journal entries |
-| M4 | Gemini AI Coaching & Generation | Not Started | `@google/genai` adapter, structured workout/meal plan generation, streaming AI Coach chat, quotas, guardrails, telemetry |
-| M5 | SaaS Billing, Quotas & Admin | Not Started | Plan entitlements, usage meters, Stripe webhook readiness (if required by spec), admin console & audit logs |
-| M6 | QA, Hardening & Production Launch | Not Started | Unit/integration/E2E tests, load & security checks, Render deploy verified end-to-end |
-
----
-
-## 3. API Implementation Status
-
-| Domain | Planned Endpoints | Status | Tests |
-| --- | --- | --- | --- |
-| Health | `GET /health/live`, `GET /health/ready` | Not Started | — |
-| Auth | `/api/v1/auth/*` (register, login, refresh, logout, OAuth, me, password reset) | Not Started | — |
-| Users & Onboarding | `/api/v1/users/me`, `/api/v1/onboarding` | Not Started | — |
-| Dashboard | `GET /api/v1/dashboard/summary` | Not Started | — |
-| Workouts & Exercises | `/api/v1/exercises/*`, `/api/v1/workout-plans/*`, `/api/v1/workouts/*` | Not Started | — |
-| Nutrition & Hydration | `/api/v1/nutrition/*`, `/api/v1/hydration/*` | Not Started | — |
-| Wellness & Habits | `/api/v1/check-ins/*`, `/api/v1/sleep/*`, `/api/v1/habits/*`, `/api/v1/journal/*` | Not Started | — |
-| Progress & Metrics | `/api/v1/measurements/*`, `/api/v1/analytics/*` | Not Started | — |
-| Gemini AI | `/api/v1/ai/chat`, `/api/v1/ai/plans/generate`, `/api/v1/ai/meals/analyze`, `/api/v1/ai/insights`, `/api/v1/ai/usage` | Not Started | — |
-| Billing & Admin | `/api/v1/billing/*`, `/api/v1/admin/*` | Not Started | — |
-
----
-
-## 4. Database Implementation Status
-
-| Component | Status | Notes |
+| Milestone | Modules | Status |
 | --- | --- | --- |
-| Prisma Schema | Not Started | Draft ERD defined in `ARCHITECTURE_PLAN.md` |
-| Initial Migration | Not Started | Awaits M1 approval |
-| Seed Data | Not Started | Exercise catalog, baseline wellness tags, demo SaaS plans |
-| Indexes & Constraints | Not Started | Composite `(user_id, logged_at)` indexes planned |
+| M1 | Monorepo foundation, NestJS + Mongoose + Atlas, Auth (JWT/refresh rotation/verify/reset/OAuth/sessions), Users/Consents, MUI Emerald/Teal theme + PWA shell, `/api/health`, `/api/ready`, `render.yaml` | Not Started |
+| M2 | `HealthCalculationService` (BMI/BMR/TDEE/macros/safety), Health Profile, Weight Tracker, Body Measurements, Plateau analysis, Progress photos, Dashboard | Not Started |
+| M3 | `FoodItems` (IFCT 2017/USDA), Food Tracker, custom foods/favorites/frequent, AI Diet Planner (Indian/Odisha/veg/vegan/egg/non-veg/budget) | Not Started |
+| M4 | AI Health Coach (conversations, history, feedback, quotas) & `DailyHealthOrchestrator` (cached/fingerprint/safety/completions) | Not Started |
+| M5 | Voice-based health logging (STT → intent → confirmation) & AI Food Photo Recognition (multimodal → editable confirm → image delete) | Not Started |
+| M6 | Unified `HealthTimeline` (`HealthEvents` + `OutboxEvents` + reconciliation) & Notification Engine (FCM Web Push, quiet hours, tz, Render Cron Jobs) | Not Started |
+| M7 | Activity (manual + Health Connect/wearable adapter), Workouts, Sleep, Habits & streaks, Health Journal, Health Documents (private PDF + AI lab extraction), Grocery Planner | Not Started |
+| M8 | Daily/Weekly/Monthly Analytics, Reports (PDF & CSV exports), Admin Console, SaaS readiness, GDPR export & account deletion | Not Started |
+| M9 | Security/auth audit, full Jest + RTL + Playwright tests, `docs/*` runbooks, Render production deploy & smoke check | Not Started |
+
+---
+
+## 3. API Implementation Status (22 Route Groups + Health Probes)
+
+| Prefix | Status | Tests |
+| --- | --- | --- |
+| `GET /api/health`, `GET /api/ready` | Not Started | — |
+| `/api/v1/auth` | Not Started | — |
+| `/api/v1/users` | Not Started | — |
+| `/api/v1/health` | Not Started | — |
+| `/api/v1/weight` | Not Started | — |
+| `/api/v1/diet` | Not Started | — |
+| `/api/v1/food` | Not Started | — |
+| `/api/v1/food-recognition` | Not Started | — |
+| `/api/v1/voice` | Not Started | — |
+| `/api/v1/water` | Not Started | — |
+| `/api/v1/activity` | Not Started | — |
+| `/api/v1/workouts` | Not Started | — |
+| `/api/v1/sleep` | Not Started | — |
+| `/api/v1/ai-coach` | Not Started | — |
+| `/api/v1/orchestrator` | Not Started | — |
+| `/api/v1/timeline` | Not Started | — |
+| `/api/v1/notifications` | Not Started | — |
+| `/api/v1/journal` | Not Started | — |
+| `/api/v1/habits` | Not Started | — |
+| `/api/v1/analytics` | Not Started | — |
+| `/api/v1/reports` | Not Started | — |
+| `/api/v1/documents` | Not Started | — |
+| `/api/v1/admin` | Not Started | — |
+
+---
+
+## 4. Database Implementation Status (29 MongoDB Collections)
+
+All 29 collections are **Designed** in `ARCHITECTURE_PLAN.md` and **Not Started** in code:
+
+- `Users`, `HealthProfiles`, `WeightLogs`, `BodyMeasurements`, `MealPlans`, `FoodLogs`, `FoodItems`, `Recipes`, `WaterLogs`, `ActivityLogs`, `Workouts`, `SleepLogs`, `HealthJournals`, `Habits`, `HabitLogs`, `AIConversations`, `AIMessages`, `AIRecommendations`, `HealthEvents`, `Notifications`, `NotificationPreferences`, `NotificationSubscriptions`, `HealthDocuments`, `VoiceLogs`, `FoodRecognitionJobs`, `DailyHealthSummaries`, `WeeklyReports`, `OutboxEvents`, `AuditLogs`.
 
 ---
 
 ## 5. Test Results
 
-| Suite | Status | Coverage / Notes |
-| --- | --- | --- |
-| Unit Tests (`vitest`) | Not Run | No source files yet |
-| API Integration Tests (`supertest` + test DB) | Not Run | No API routes yet |
-| E2E Tests (`playwright`) | Not Run | No UI pages yet |
-| Lint / Typecheck / Build | Not Run | No packages configured yet |
+| Suite | Tool | Status | Notes |
+| --- | --- | --- | --- |
+| Backend Unit & Integration | Jest (+ `mongodb-memory-server`) | Not Run | No app code yet |
+| Frontend Component & Integration | React Testing Library + Jest | Not Run | No app code yet |
+| End-to-End | Playwright | Not Run | No app code yet |
+| Lint / Typecheck / Production Builds | ESLint / tsc / Vite / Nest | Not Run | No packages yet |
 
 ---
 
@@ -84,27 +95,33 @@ _None yet._ Only repository bootstrap documentation (`README.md`, `.gitignore`, 
 
 | Service | Purpose | Status | Notes |
 | --- | --- | --- | --- |
-| GitHub (`sudhansu97ssp/fitmind-ai`) | Source control & CI | Connected (Private) | Created and pushed `main`; GitHub Actions CI pending M1 |
-| Google Gemini API (`@google/genai`) | AI Coach, plan generation, meal parsing, weekly insights | Not Configured | Requires `GEMINI_API_KEY` |
-| Render | Hosting (Static Site + Web Service + Managed Postgres) | Not Configured | Blueprint planned in `render.yaml` |
-| Google OAuth 2.0 | Social sign-in | Not Configured | Optional/pending spec confirmation |
-| Email Provider (Resend / Postmark) | Verification, password reset, digests | Not Configured | Pending spec confirmation |
-| Stripe (Billing) | SaaS subscriptions & webhooks | Not Configured | Pending spec confirmation |
-| Object Storage (S3/R2) | Avatars / progress photos | Not Configured | Pending spec confirmation |
+| GitHub (`sudhansu97ssp/fitmind-ai`) | Source control & CI | Connected (Private) | `main` pushed; GitHub Actions pending M1 |
+| MongoDB Atlas | Primary DB (Replica Set) | Pending Configuration | Requires `MONGODB_URI` |
+| Google Gemini API | Coach, diet, orchestrator, vision, voice/doc extraction | Pending Configuration | Requires `GEMINI_API_KEY` |
+| Firebase Cloud Messaging (FCM) | Web Push notifications | Pending Configuration | Requires Firebase project + VAPID key |
+| Private Object Storage / Cloudinary | Progress photos, food photos, private medical PDFs | Pending Configuration | Provider choice pending confirmation |
+| Email Provider (Resend / Postmark) | Email verification, password reset | Pending Configuration | Provider choice pending confirmation |
+| Google OAuth 2.0 | Social sign-in | Pending Configuration | Requires OAuth client ID/secret |
+| Trusted Food DB (IFCT 2017 / USDA FDC) | Grounded nutrition values | Pending Selection/Seed | Plan: local IFCT seed + optional USDA API |
+| Render | Static Site + Web Service + Cron Jobs | Pending Deployment | Blueprint defined in `ARCHITECTURE_PLAN.md` |
 
 ---
 
-## 7. Known Issues & Blockers
+## 7. Known Issues & Open Decisions
 
-1. **BLOCKER — Missing Master Specification:** The FitMind AI master specification document was not present in `d:\App` or in any existing `sudhansu97ssp` GitHub repository. All product-specific details in `ARCHITECTURE_PLAN.md` are marked `[DRAFT — PENDING SPEC]` and must be reconciled once the specification is supplied.
-2. **Environment Tooling Note:** Local environment has `git`, Node `v24.21.0`, and npm `11.19.0`. `pnpm` and a usable `python` binary are not installed; plan uses npm workspaces + Node/TypeScript end-to-end.
+1. **Architecture Approval Gate:** Waiting on user approval of reconciled NestJS + MongoDB Atlas + MUI plan before starting M1.
+2. **Storage Privacy Decision:** Confirm private S3/R2 bucket (recommended for medical PDFs) vs. authenticated Cloudinary signed URLs.
+3. **Email Provider Decision:** Master spec requires email verification & password reset, but does not name a provider (recommend Resend).
+4. **STT Provider Decision:** Confirm default voice transcription provider (recommend Gemini audio w/ Web Speech API fallback).
+5. **Android Health Connect Constraint:** On-device Android SDK cannot be accessed directly from a web/PWA browser; will ship behind a `WearableAdapter` interface with manual import until a native companion bridge exists.
+6. **Cookie Domain Topology:** Confirm custom sibling subdomains (`app.*` + `api.*`) on Render to avoid third-party cookie restrictions in Safari/ITP.
+7. **Tooling Note:** Local environment has `git`, Node `v24.21.0`, npm `11.19.0`; `pnpm` and `python` are not installed. Uses npm workspaces end-to-end.
 
 ---
 
 ## 8. Deployment Status
 
-| Environment | Frontend URL | API URL | Database | Status |
-| --- | --- | --- | --- | --- |
-| Local | — | — | — | Not Started |
-| Staging / PR Preview | — | — | — | Not Configured |
-| Production (Render) | — | — | — | Not Deployed |
+| Environment | Frontend URL | API URL | Database | Cron Jobs | Status |
+| --- | --- | --- | --- | --- | --- |
+| Local | — | — | — | — | Not Started |
+| Production (Render) | — | — | MongoDB Atlas | 4 planned | Not Deployed |

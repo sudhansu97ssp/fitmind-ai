@@ -217,7 +217,7 @@ export interface AppNavItem {
   key: string;
   label: string;
   path: string;
-  milestone: 'M1' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | 'M7' | 'M8' | 'R1' | 'R2' | 'R3' | 'P1' | 'P2';
+  milestone: 'M1' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | 'M7' | 'M8' | 'R1' | 'R2' | 'R3' | 'P1' | 'P2' | 'P5';
   implemented: boolean;
   group: 'core' | 'nutrition' | 'activity' | 'intelligence' | 'tracking' | 'system';
   description: string;
@@ -258,6 +258,8 @@ export const FITMIND_NAV_ITEMS: AppNavItem[] = [
   { key: 'metrics', label: 'Health Metrics & Labs', path: '/app/metrics', milestone: 'P1', implemented: true, group: 'tracking', description: 'Vitals, lipids, metabolic, kidney, liver, micronutrients & reference ranges' },
   // Advanced Intelligence Phase 2
   { key: 'scorecard', label: 'Health Scorecard', path: '/app/scorecard', milestone: 'P2', implemented: true, group: 'intelligence', description: 'Domain-by-domain health status, completeness, freshness & next actions' },
+  // Advanced Intelligence Phase 5
+  { key: 'command-centre', label: 'Command Centre', path: '/app/command-centre', milestone: 'P5', implemented: true, group: 'intelligence', description: 'Preview, confirm & execute approved AI tools with audit trail' },
 ];
 
 export * from './m2';

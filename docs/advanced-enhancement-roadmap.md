@@ -83,8 +83,10 @@
    - Mounted `AiMemoryCard` inside `SettingsPage.tsx` (review/add/delete/clear + live knowledge search).
    - GDPR export bumped to `version: 10` (`aiMemoryItems`) + cascade delete.
    - Verified: `phase4-memory-rag.spec.ts` + `phase3-agent-router.spec.ts` + `phase1-metrics-aicore.spec.ts` (**3/3 suites, 8/8 tests**) + full builds green.
-5. **Phase 5 — AI Command Centre & Enhanced Frontend**
-   - Controlled **AI Command Centre** page/drawer (preview → confirm → execute via `AiToolRegistry`), Health Metrics/Labs entry & trends UI, Memory controls inside Settings.
+5. **Phase 5 — AI Command Centre & Enhanced Frontend — COMPLETE**
+   - Built `CommandCentrePage.tsx` (`/app/command-centre`) with quick workflow actions, **Preview → Confirm → Execute** dialogs for mutating actions (`createReminder`, `sync-grocery`), read-only tool runners (`calculateHealthMetrics`, `getLatestMetrics`, `recovery/assess`, PDF report download), full **Approved Tool Registry** explorer, and live **Execution Audit Trail** (`ai_execution_records`).
+   - Added to **Insights & AI Tools** sidebar group & `Ctrl+K` Command Palette.
+   - Verified: `build:shared`, `typecheck -w @fitmind/web`, `build:web` (PWA `14 entries`) green.
 6. **Phase 6 — Multimodal Hardening & External Adapters**
    - Wire private S3/R2 presigned storage adapter when credentials are provisioned (medical report images, PDFs, progress photos, workout video queue).
 7. **Phase 7 — Proactive Approval-Gated Workflows**

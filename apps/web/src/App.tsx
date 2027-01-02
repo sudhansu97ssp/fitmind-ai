@@ -38,6 +38,7 @@ import { PantryPage, RecoveryPage, RestaurantPage } from './features/extensions/
 import { CalendarPage, ChallengesPage, WorkoutFormPage } from './features/extensions/Release3Pages';
 import { HealthMetricsPage } from './features/metrics/HealthMetricsPage';
 import { HealthScorecardPage } from './features/scorecard/HealthScorecardPage';
+import { CommandCentrePage } from './features/ai-core/CommandCentrePage';
 import { ModuleRoadmapPage } from './features/roadmap/ModuleRoadmapPage';
 import { AdminPage } from './features/admin/AdminPage';
 
@@ -156,6 +157,7 @@ export function App() {
               <Route path="workout-form" element={<WorkoutFormPage />} />
               <Route path="metrics" element={<HealthMetricsPage />} />
               <Route path="scorecard" element={<HealthScorecardPage />} />
+              <Route path="command-centre" element={<CommandCentrePage />} />
               <Route path="settings" element={<SettingsPage />} />
               {plannedItems.map((item) => (
                 <Route

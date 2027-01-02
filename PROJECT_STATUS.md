@@ -1,7 +1,7 @@
 # FitMind AI — Project Status
 
 > **Last Updated:** 2027-01-02  
-> **Current Phase:** **M1–M9 Core + Extensions R1–R3 + Advanced Enhancement Phases 1–4 Complete (15/15 API Suites / 47 Tests)**  
+> **Current Phase:** **M1–M9 Core + Extensions R1–R3 + Advanced Enhancement Phases 1–5 Complete (15/15 API Suites / 47 Tests)**  
 > **Repository:** https://github.com/sudhansu97ssp/fitmind-ai (Private)  
 > **Policy:** No feature is marked `Complete` merely because its UI exists. External integrations requiring credentials remain explicitly marked `Pending Configuration`.
 
@@ -27,6 +27,7 @@
 | **Adv P2** | Asian/South Asian BMI screening (`23.0`/`27.5`), WHtR & WHR in `HealthCalculationService`, Domain-Grouped **Health Scorecard** (`/api/v1/scorecard`, `/app/scorecard`) w/ completeness, freshness, provenance tags, consent-gated reproductive domain & zero misleading composite score | Verified (`phase2-scorecard.spec.ts` + `health-calculation.spec.ts` + `phase1-metrics-aicore.spec.ts`: 13/13 tests) |
 | **Adv P3** | **8 Specialist Agents Router** (`AgentRouterService` inside `ai-core`), deterministic single vs multi-agent routing, minimal authorized tool calls via `AiToolRegistryService`, epistemic synthesis (**Confirmed Facts / Possible Explanations / Missing Info / Action Plan**), integrated `MultiAgentPanel` in `/app/coach` | Verified (`phase3-agent-router.spec.ts` + `phase1-metrics-aicore.spec.ts`: 6/6 tests) |
 | **Adv P4** | Permission-controlled **AI Memory** (`user_ai_context`, CRUD/expiry/clear-all/isolation), **User-Scoped RAG Engine** (`/api/v1/rag/search` w/ cited WHO/ICMR-NIN/ADA/AHA guidelines + consent-gated `health_documents`), wired into `AgentRouterService`, `AiMemoryCard` in Settings, GDPR Export `v10` | Verified (`phase4-memory-rag.spec.ts` + P1 + P3: 8/8 tests) |
+| **Adv P5** | **AI Command Centre** (`/app/command-centre`) w/ 6 quick workflows, **Preview → Confirm → Execute** confirmation dialogs on mutations, approved tool explorer, and live `ai_execution_records` audit trail | Verified (`build:shared`, `typecheck`, `build:web` PWA) |
 
 ---
 

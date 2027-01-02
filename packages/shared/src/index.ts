@@ -270,3 +270,4 @@ export * from './ext-r1';
 export * from './ext-r2-r3';
 export * from './metrics';
 export * from './agents';
+export * from './memory-rag';

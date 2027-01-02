@@ -77,8 +77,12 @@
    - Consolidated `AgentRouterService` inside `apps/api/src/modules/ai-core/ai-core.module.ts` (zero circular deps, reuses single `AI_PROVIDER`, `PromptRegistryService`, and audited `AiToolRegistryService`). Exposed `GET /api/v1/ai-core/agents` and `POST /api/v1/ai-core/agents/analyze`.
    - Integrated `MultiAgentPanel` directly inside `AiCoachPage.tsx` (`/app/coach` — zero duplicate chat screens).
    - Verified: `phase3-agent-router.spec.ts` + `phase1-metrics-aicore.spec.ts` (**2/2 suites, 6/6 tests**) + full builds green.
-4. **Phase 4 — Memory, Personalization & RAG Foundation**
-   - `user_ai_context` memory manager (review/correct/delete/expiry) + user-scoped RAG retrieval over uploaded lab text & trusted nutrition/WHO/ICMR-NIN guidelines.
+4. **Phase 4 — Memory, Personalization & RAG Foundation — COMPLETE**
+   - `packages/shared/src/memory-rag.ts` + `AiMemoryModule` (`/api/v1/ai-memory` CRUD, expiry filtering, clear-all, strict `userId` isolation; `/api/v1/rag/search` hybrid retrieval across versioned WHO/ICMR-NIN/ADA/AHA guidelines, approved memory, recipes, and consent-gated `health_documents` with citations).
+   - Wired into `AgentRouterService` so specialist agents honor user preferences and cite guidelines automatically.
+   - Mounted `AiMemoryCard` inside `SettingsPage.tsx` (review/add/delete/clear + live knowledge search).
+   - GDPR export bumped to `version: 10` (`aiMemoryItems`) + cascade delete.
+   - Verified: `phase4-memory-rag.spec.ts` + `phase3-agent-router.spec.ts` + `phase1-metrics-aicore.spec.ts` (**3/3 suites, 8/8 tests**) + full builds green.
 5. **Phase 5 — AI Command Centre & Enhanced Frontend**
    - Controlled **AI Command Centre** page/drawer (preview → confirm → execute via `AiToolRegistry`), Health Metrics/Labs entry & trends UI, Memory controls inside Settings.
 6. **Phase 6 — Multimodal Hardening & External Adapters**

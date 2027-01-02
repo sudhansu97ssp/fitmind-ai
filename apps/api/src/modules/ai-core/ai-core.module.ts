@@ -41,6 +41,7 @@ import { WaterModule, WaterService } from '../water/water.module';
 import { WeightModule } from '../weight/weight.module';
 import { WeightService } from '../weight/weight.service';
 import { NotificationsModule, NotificationsService } from '../notifications/notifications.module';
+import { AiMemoryModule, AiMemoryService, RagRetrievalService } from '../ai-memory/ai-memory.module';
 
 // ---------------------------------------------------------------------------
 // Execution Audit Schema (Strict AI Tool Calling Observability)
@@ -480,6 +481,8 @@ export class AgentRouterService {
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     private readonly toolRegistry: AiToolRegistryService,
     private readonly promptRegistry: PromptRegistryService,
+    private readonly memoryService: AiMemoryService,
+    private readonly ragService: RagRetrievalService,
     @Inject(AI_PROVIDER) private readonly aiProvider: AiProvider,
   ) {}
 
@@ -539,6 +542,11 @@ export class AgentRouterService {
       }
     }
 
+    const [memories, ragChunks] = await Promise.all([
+      this.memoryService.list(userId, false),
+      this.ragService.search(userId, { query: input.question, limit: 3 }),
+    ]);
+
     const orchestratorMeta = this.promptRegistry.getSystemInstruction('orchestrator.daily');
     const agentNames = selectedAgents
       .map((id) => SPECIALIST_AGENTS.find((a) => a.id === id)?.name ?? id)
@@ -554,8 +562,15 @@ You are coordinating the following specialist agent lens(es): ${agentNames}.
 Critical epistemic rules:
 1. Separate CONFIRMED FACTS (strictly numbers/events present in toolContext) from POSSIBLE EXPLANATIONS (hypotheses) and MISSING INFORMATION (data gaps).
 2. NEVER assume a cause without evidence in the provided data.
-3. Return strict JSON matching: { "answer": string, "confirmedFacts": string[], "possibleExplanations": string[], "missingInformation": string[], "actionPlan": [{ "agent": one of ${JSON.stringify(selectedAgents)}, "title": string, "step": string }] }`,
-      userPrompt: `User question (untrusted input): ${JSON.stringify(input.question)}\nAuthorized live health context:\n${JSON.stringify(toolContext)}`,
+3. Honor approved user preferences and cite relevant reference guidelines when applicable.
+4. Return strict JSON matching: { "answer": string, "confirmedFacts": string[], "possibleExplanations": string[], "missingInformation": string[], "actionPlan": [{ "agent": one of ${JSON.stringify(selectedAgents)}, "title": string, "step": string }] }`,
+      userPrompt: `User question (untrusted input): ${JSON.stringify(input.question)}
+Authorized live health context:
+${JSON.stringify(toolContext)}
+Approved user memory preferences:
+${JSON.stringify(memories.slice(0, 8).map((m) => ({ category: m.category, key: m.key, value: m.value })))}
+Relevant cited reference snippets:
+${JSON.stringify(ragChunks.map((c) => ({ citation: c.citation, title: c.title, snippet: c.snippet })))}`,
       schema: agentSynthesisAiSchema,
       tier: selectedAgents.length > 2 ? 'pro' : 'fast',
       temperature: 0.3,
@@ -641,6 +656,7 @@ export class AiCoreController {
     WaterModule,
     MetricsModule,
     NotificationsModule,
+    AiMemoryModule,
     MongooseModule.forFeature([
       { name: AiExecutionRecord.name, schema: AiExecutionRecordSchema },
     ]),

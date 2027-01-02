@@ -35,6 +35,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { apiClient, getApiErrorMessage } from '../../lib/api';
 import { useAuthStore } from '../../stores/auth.store';
 import { useUiStore } from '../../stores/ui.store';
+import { AiMemoryCard } from './AiMemoryCard';
 
 export function SettingsPage() {
   const navigate = useNavigate();
@@ -266,6 +267,8 @@ export function SettingsPage() {
             </Stack>
           </CardContent>
         </Card>
+
+        <AiMemoryCard />
       </Stack>
 
       <Dialog open={deleteOpen} onClose={() => setDeleteOpen(false)}>

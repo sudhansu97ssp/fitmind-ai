@@ -48,8 +48,21 @@ export interface BodyCompositionEstimate {
   muscleToFatRatio: number | null;
   estimatedBoneMassKg: number;
   estimatedMetabolicAgeYears: number;
+  waistToHeightRatio: number | null;
+  waistToHeightLabel: string | null;
+  waistToHipRatio: number | null;
+  waistToHipLabel: string | null;
   uncertaintyNote: string;
   disclaimer: string;
+}
+
+export interface AsianBmiScreening {
+  value: number;
+  category: 'underweight' | 'normal' | 'overweight' | 'obese';
+  label: string;
+  healthyRangeMinKg: number;
+  healthyRangeMaxKg: number;
+  guidelineSource: string;
 }
 
 export interface HealthCalculationResult {
@@ -74,6 +87,7 @@ export interface HealthCalculationResult {
     healthyRangeMaxKg: number;
     limitations: string;
   };
+  asianBmi?: AsianBmiScreening;
   bmr: {
     valueKcal: number;
     formula: string;

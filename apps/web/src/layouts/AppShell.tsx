@@ -43,6 +43,7 @@ import {
   FitnessCenterOutlined,
   GroupsOutlined,
   BiotechOutlined,
+  FactCheckOutlined,
   HubOutlined,
   InsightsOutlined,
   KitchenOutlined,
@@ -108,6 +109,7 @@ const NAV_ICONS: Record<string, ReactNode> = {
   challenges: <GroupsOutlined fontSize="small" />,
   'workout-form': <AccessibilityNewOutlined fontSize="small" />,
   metrics: <BiotechOutlined fontSize="small" />,
+  scorecard: <FactCheckOutlined fontSize="small" />,
 };
 
 interface NavSection {
@@ -136,7 +138,7 @@ const NAV_SECTIONS: NavSection[] = [
     id: 'intelligence',
     label: 'Insights & AI Tools',
     icon: <InsightsOutlined sx={{ fontSize: 17 }} />,
-    keys: ['digital-twin', 'simulator', 'insights', 'reports'],
+    keys: ['scorecard', 'digital-twin', 'simulator', 'insights', 'reports'],
   },
   {
     id: 'tracking',

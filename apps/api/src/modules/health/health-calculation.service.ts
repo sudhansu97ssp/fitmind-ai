@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   HEALTH_CALC_VERSION,
   type ActivityLevel,
+  type AsianBmiScreening,
   type BiologicalSex,
   type BmiCategory,
   type BodyCompositionEstimate,
@@ -90,6 +91,37 @@ export class HealthCalculationService {
       healthyRangeMinKg,
       healthyRangeMaxKg,
       limitations: BMI_LIMITATIONS,
+    };
+  }
+
+  calculateAsianBmi(weightKg: number, heightCm: number): AsianBmiScreening {
+    const heightM = heightCm / 100;
+    const raw = weightKg / (heightM * heightM);
+    const value = Math.round(raw * 10) / 10;
+
+    let category: AsianBmiScreening['category'];
+    let label: string;
+    if (raw < 18.5) {
+      category = 'underweight';
+      label = 'Underweight';
+    } else if (raw < 23.0) {
+      category = 'normal';
+      label = 'Healthy (Asian cutoff)';
+    } else if (raw < 27.5) {
+      category = 'overweight';
+      label = 'Increased risk / Overweight';
+    } else {
+      category = 'obese';
+      label = 'High risk / Obese';
+    }
+
+    return {
+      value,
+      category,
+      label,
+      healthyRangeMinKg: Math.round(18.5 * heightM * heightM * 10) / 10,
+      healthyRangeMaxKg: Math.round(22.9 * heightM * heightM * 10) / 10,
+      guidelineSource: 'WHO Asia-Pacific / ICMR-NIN',
     };
   }
 
@@ -207,6 +239,34 @@ export class HealthCalculationService {
     const ageOffset = Math.round((bodyFatPct - bodyFatNorm) * 0.45 + deltaBmr / 140);
     const estimatedMetabolicAgeYears = Math.min(90, Math.max(18, Math.round(ageYears + ageOffset)));
 
+    // Waist-to-Height Ratio (WHtR) & Waist-to-Hip Ratio (WHR) from logged tape measurements
+    const waistToHeightRatio =
+      typeof measurements?.waistCm === 'number' && heightCm > 0
+        ? Math.round((measurements.waistCm / heightCm) * 100) / 100
+        : null;
+    const waistToHeightLabel =
+      waistToHeightRatio == null
+        ? null
+        : waistToHeightRatio < 0.5
+          ? 'Healthy (< 0.50)'
+          : waistToHeightRatio < 0.6
+            ? 'Increased central risk (0.50-0.59)'
+            : 'Elevated central risk (>= 0.60)';
+
+    const waistToHipRatio =
+      typeof measurements?.waistCm === 'number' &&
+      typeof measurements?.hipCm === 'number' &&
+      measurements.hipCm > 0
+        ? Math.round((measurements.waistCm / measurements.hipCm) * 100) / 100
+        : null;
+    const whrCutoff = isFemale ? 0.85 : 0.9;
+    const waistToHipLabel =
+      waistToHipRatio == null
+        ? null
+        : waistToHipRatio <= whrCutoff
+          ? `Lower risk (<= ${whrCutoff})`
+          : `Higher risk (> ${whrCutoff})`;
+
     return {
       bodyFatPct,
       bodyFatMethod,
@@ -216,6 +276,10 @@ export class HealthCalculationService {
       muscleToFatRatio,
       estimatedBoneMassKg,
       estimatedMetabolicAgeYears,
+      waistToHeightRatio,
+      waistToHeightLabel,
+      waistToHipRatio,
+      waistToHipLabel,
       uncertaintyNote,
       disclaimer:
         'Body fat %, skeletal muscle, bone mass, and metabolic age are formula-based wellness estimates — not clinical DEXA, BIA, or bone-density scan measurements.',
@@ -231,6 +295,7 @@ export class HealthCalculationService {
     const safetyFlags: SafetyFlag[] = [];
 
     const bmi = this.calculateBmi(input.currentWeightKg, input.heightCm);
+    const asianBmi = this.calculateAsianBmi(input.currentWeightKg, input.heightCm);
     const bmr = this.calculateMifflinStJeorBmr(
       input.currentWeightKg,
       input.heightCm,
@@ -398,6 +463,7 @@ export class HealthCalculationService {
         healthConsiderations,
       },
       bmi,
+      asianBmi,
       bmr,
       tdee: {
         valueKcal: tdeeKcal,

@@ -44,6 +44,7 @@ import { SocialModule } from './modules/social/social.module';
 import { WorkoutFormModule } from './modules/workout-form/workout-form.module';
 import { MetricsModule } from './modules/metrics/metrics.module';
 import { AiCoreModule } from './modules/ai-core/ai-core.module';
+import { ScorecardModule } from './modules/scorecard/scorecard.module';
 import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
 
 @Module({
@@ -107,6 +108,7 @@ import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
     WorkoutFormModule,
     MetricsModule,
     AiCoreModule,
+    ScorecardModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

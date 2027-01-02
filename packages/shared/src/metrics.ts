@@ -140,3 +140,39 @@ export interface AiExecutionRecordDto {
   errorMessage: string | null;
   createdAt: string;
 }
+
+// ---------------------------------------------------------------------------
+// Phase 2 — Multi-Domain Health Scorecard (Never averages unrelated metrics!)
+// ---------------------------------------------------------------------------
+
+export type ScorecardStatus = 'on_track' | 'attention' | 'needs_review' | 'not_measured';
+export type ScorecardFreshness = 'fresh' | 'aging' | 'stale' | 'none';
+export type ScorecardMetricSource = 'measured' | 'logged' | 'calculated' | 'estimated';
+
+export interface ScorecardMetricItemDto {
+  label: string;
+  valueDisplay: string;
+  targetOrRange: string;
+  status: ScorecardStatus;
+  source: ScorecardMetricSource;
+  recordedDate?: string;
+}
+
+export interface ScorecardDomainDto {
+  domain: string;
+  title: string;
+  status: ScorecardStatus;
+  completenessPct: number;
+  freshness: ScorecardFreshness;
+  metrics: ScorecardMetricItemDto[];
+  nextActions: string[];
+  note?: string;
+}
+
+export interface HealthScorecardDto {
+  generatedAt: string;
+  domainsMeasuredCount: number;
+  domainsTotalCount: number;
+  methodologyNote: string;
+  domains: ScorecardDomainDto[];
+}

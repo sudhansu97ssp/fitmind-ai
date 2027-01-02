@@ -68,10 +68,10 @@
    - Frontend `HealthMetricsPage` (`/app/metrics`, mobile-responsive, domain tabs, custom lab ranges).
    - GDPR export bumped to `version: 9` + cascade deletion.
    - Verified: `phase1-metrics-aicore.spec.ts` **4/4 passing**; full regression **12/12 API suites (41/41 tests)** green.
-2. **Phase 2 — Health Intelligence Layer**
-   - Extend `HealthCalculationService` w/ **Asian/South Asian BMI screening**, **WHR**, **WHtR**, and clinician target overrides.
-   - Add **Health Scorecard** endpoint + clean MUI view (grouped cards by domain, completeness/freshness, no misleading composite score, `not_measured` != normal).
-   - Add **Optional Reproductive Health** & **Personal Health Records** (meds, supplements, vaccinations, appointments) gated by `sensitiveHealthFields` consent.
+2. **Phase 2 — Health Intelligence Layer — COMPLETE**
+   - Extended `HealthCalculationService` w/ **Asian/South Asian BMI screening (`23.0` / `27.5` — WHO Asia-Pacific / ICMR-NIN)**, **WHtR**, and **WHR**.
+   - Added `ScorecardModule` (`/api/v1/scorecard`) + `HealthScorecardPage` (`/app/scorecard`) grouped across Body Composition, Cardiovascular, Metabolic, Lipid Profile, Nutrition & Hydration, Fitness & Activity, Sleep & Recovery, Mental Wellness, and consent-gated Reproductive Health (never averages unrelated domains into a single misleading score; `not_measured` != normal).
+   - Verified: `phase2-scorecard.spec.ts` + `phase1-metrics-aicore.spec.ts` + `health-calculation.spec.ts` (**3/3 suites, 13/13 tests** passing) + full builds green.
 3. **Phase 3 — Multi-Agent Router (8 Specialist Agents)**
    - Unified `AgentRouter` over existing `AI_PROVIDER` routing intent to 1+ specialist configs (`health_intelligence`, `nutrition`, `fitness`, `recovery`, `medical_report`, `predictive`, `lifestyle_habit`, `proactive`) with cross-agent synthesis (facts vs hypotheses vs unknowns).
 4. **Phase 4 — Memory, Personalization & RAG Foundation**

@@ -217,7 +217,7 @@ export interface AppNavItem {
   key: string;
   label: string;
   path: string;
-  milestone: 'M1' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | 'M7' | 'M8' | 'R1' | 'R2' | 'R3' | 'P1';
+  milestone: 'M1' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | 'M7' | 'M8' | 'R1' | 'R2' | 'R3' | 'P1' | 'P2';
   implemented: boolean;
   group: 'core' | 'nutrition' | 'activity' | 'intelligence' | 'tracking' | 'system';
   description: string;
@@ -256,6 +256,8 @@ export const FITMIND_NAV_ITEMS: AppNavItem[] = [
   { key: 'workout-form', label: 'Form Assistant', path: '/app/workout-form', milestone: 'R3', implemented: true, group: 'activity', description: 'Exercise technique cues & video pose pipeline readiness' },
   // Advanced Intelligence Phase 1
   { key: 'metrics', label: 'Health Metrics & Labs', path: '/app/metrics', milestone: 'P1', implemented: true, group: 'tracking', description: 'Vitals, lipids, metabolic, kidney, liver, micronutrients & reference ranges' },
+  // Advanced Intelligence Phase 2
+  { key: 'scorecard', label: 'Health Scorecard', path: '/app/scorecard', milestone: 'P2', implemented: true, group: 'intelligence', description: 'Domain-by-domain health status, completeness, freshness & next actions' },
 ];
 
 export * from './m2';

@@ -72,8 +72,11 @@
    - Extended `HealthCalculationService` w/ **Asian/South Asian BMI screening (`23.0` / `27.5` — WHO Asia-Pacific / ICMR-NIN)**, **WHtR**, and **WHR**.
    - Added `ScorecardModule` (`/api/v1/scorecard`) + `HealthScorecardPage` (`/app/scorecard`) grouped across Body Composition, Cardiovascular, Metabolic, Lipid Profile, Nutrition & Hydration, Fitness & Activity, Sleep & Recovery, Mental Wellness, and consent-gated Reproductive Health (never averages unrelated domains into a single misleading score; `not_measured` != normal).
    - Verified: `phase2-scorecard.spec.ts` + `phase1-metrics-aicore.spec.ts` + `health-calculation.spec.ts` (**3/3 suites, 13/13 tests** passing) + full builds green.
-3. **Phase 3 — Multi-Agent Router (8 Specialist Agents)**
-   - Unified `AgentRouter` over existing `AI_PROVIDER` routing intent to 1+ specialist configs (`health_intelligence`, `nutrition`, `fitness`, `recovery`, `medical_report`, `predictive`, `lifestyle_habit`, `proactive`) with cross-agent synthesis (facts vs hypotheses vs unknowns).
+3. **Phase 3 — Multi-Agent Router (8 Specialist Agents) — COMPLETE**
+   - `packages/shared/src/agents.ts` (`SpecialistAgentIdEnum` across all 8 specialists, `agentAnalyzeRequestSchema`, epistemic synthesis schema separating `confirmedFacts`, `possibleExplanations`, `missingInformation`, and `actionPlan`).
+   - Consolidated `AgentRouterService` inside `apps/api/src/modules/ai-core/ai-core.module.ts` (zero circular deps, reuses single `AI_PROVIDER`, `PromptRegistryService`, and audited `AiToolRegistryService`). Exposed `GET /api/v1/ai-core/agents` and `POST /api/v1/ai-core/agents/analyze`.
+   - Integrated `MultiAgentPanel` directly inside `AiCoachPage.tsx` (`/app/coach` — zero duplicate chat screens).
+   - Verified: `phase3-agent-router.spec.ts` + `phase1-metrics-aicore.spec.ts` (**2/2 suites, 6/6 tests**) + full builds green.
 4. **Phase 4 — Memory, Personalization & RAG Foundation**
    - `user_ai_context` memory manager (review/correct/delete/expiry) + user-scoped RAG retrieval over uploaded lab text & trusted nutrition/WHO/ICMR-NIN guidelines.
 5. **Phase 5 — AI Command Centre & Enhanced Frontend**

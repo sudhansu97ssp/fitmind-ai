@@ -1,7 +1,7 @@
 # FitMind AI — Project Status
 
 > **Last Updated:** 2027-01-02  
-> **Current Phase:** **M1–M9 Core + Extensions R1–R3 + Advanced Enhancement Phases 1–2 Complete (13/13 API Suites / 43 Tests)**  
+> **Current Phase:** **M1–M9 Core + Extensions R1–R3 + Advanced Enhancement Phases 1–3 Complete (14/14 API Suites / 45 Tests)**  
 > **Repository:** https://github.com/sudhansu97ssp/fitmind-ai (Private)  
 > **Policy:** No feature is marked `Complete` merely because its UI exists. External integrations requiring credentials remain explicitly marked `Pending Configuration`.
 
@@ -25,6 +25,7 @@
 | **Ext R3** | Smart Calendar (`calendar_connections`, `calendar_events`, overlap conflict detection, honest Google OAuth `503`), Friends & Couple Challenges (`social_groups`, `group_memberships`, `challenges`, `challenge_participants`, `challenge_progress`, opt-in privacy-safe leaderboard, safe daily limits), Workout Form Assistant (`workout_form_analyses`, honest video `503`, text coaching cues + non-diagnosis disclaimer) | Verified (`ext-r2-r3.spec.ts` + builds) |
 | **Adv P1** | Health Metric Registry & Versioned Reference Ranges (`health_metric_definitions` 47 seeded, `health_reference_ranges` w/ WHO + South Asian BMI + ADA + AHA + KDIGO, `health_observations` w/ historical snapshots + sensitive consent), Centralized `ai-core` (`PromptRegistryService` + `AiToolRegistryService` w/ confirmation gate + `ai_execution_records`), Orchestrator v2 live data integration, `/app/metrics` UI, GDPR Export `v9` | Verified (`phase1-metrics-aicore.spec.ts` 4/4, 12/12 suites / 41/41 tests) |
 | **Adv P2** | Asian/South Asian BMI screening (`23.0`/`27.5`), WHtR & WHR in `HealthCalculationService`, Domain-Grouped **Health Scorecard** (`/api/v1/scorecard`, `/app/scorecard`) w/ completeness, freshness, provenance tags, consent-gated reproductive domain & zero misleading composite score | Verified (`phase2-scorecard.spec.ts` + `health-calculation.spec.ts` + `phase1-metrics-aicore.spec.ts`: 13/13 tests) |
+| **Adv P3** | **8 Specialist Agents Router** (`AgentRouterService` inside `ai-core`), deterministic single vs multi-agent routing, minimal authorized tool calls via `AiToolRegistryService`, epistemic synthesis (**Confirmed Facts / Possible Explanations / Missing Info / Action Plan**), integrated `MultiAgentPanel` in `/app/coach` | Verified (`phase3-agent-router.spec.ts` + `phase1-metrics-aicore.spec.ts`: 6/6 tests) |
 
 ---
 

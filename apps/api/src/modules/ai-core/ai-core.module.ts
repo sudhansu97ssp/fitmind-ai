@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Injectable,
   NotFoundException,
@@ -14,13 +15,22 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { type Connection, HydratedDocument, Model, SchemaTypes, Types } from 'mongoose';
 import { z, type ZodSchema } from 'zod';
 import {
+  agentAnalyzeRequestSchema,
+  agentSynthesisAiSchema,
   aiToolInvokeSchema,
   createReminderSchema,
+  type AgentAnalyzeRequestInput,
+  type AgentAnalyzeResultDto,
   type AiExecutionRecordDto,
   type AiToolDefinitionDto,
   type AiToolInvokeInput,
   type PromptEntryDto,
+  type SpecialistAgentId,
+  type SpecialistAgentMetaDto,
 } from '@fitmind/shared';
+import { Inject } from '@nestjs/common';
+import { AI_PROVIDER, type AiProvider } from '../../providers/ai/ai.module';
+import { User, UserDocument } from '../users/schemas/user.schema';
 import { CurrentUser, type AuthenticatedUser } from '../../common/decorators';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe';
 import { HealthModule } from '../health';
@@ -449,14 +459,150 @@ export class AiToolRegistryService {
   }
 }
 
-@ApiTags('AI Core (Prompt & Tool Registry)')
+const SPECIALIST_AGENTS: SpecialistAgentMetaDto[] = [
+  { id: 'health_intelligence', name: 'Personal Health Intelligence', role: 'Synthesizes profile, BMI/Asian BMI, body composition, and cross-domain trends.', domains: ['body_composition', 'profile', 'trends'], tools: ['getHealthProfile', 'calculateHealthMetrics', 'getWeightHistory'] },
+  { id: 'nutrition', name: 'Nutrition Intelligence', role: 'Analyses calorie/macro intake, protein gaps, regional meals, and pantry stock.', domains: ['food', 'hydration', 'diet', 'pantry'], tools: ['getNutritionSummary', 'getWaterSummary', 'getPantryInventory'] },
+  { id: 'fitness', name: 'Fitness & Workout', role: 'Evaluates exercise consistency, activity, progression, and form coaching cues.', domains: ['activity', 'workouts', 'strength'], tools: ['getHealthProfile', 'calculateHealthMetrics'] },
+  { id: 'recovery', name: 'Recovery Intelligence', role: 'Analyses sleep duration/consistency, rest balance, and self-reported fatigue.', domains: ['sleep', 'recovery', 'fatigue'], tools: ['getRecoveryOverview'] },
+  { id: 'medical_report', name: 'Medical Report Intelligence', role: 'Explains tracked lab markers and retained reference ranges (never diagnoses).', domains: ['labs', 'cardiovascular', 'metabolic', 'lipids'], tools: ['getLatestMetrics'] },
+  { id: 'predictive', name: 'Predictive Intelligence', role: 'Interprets weight plateau signals, trend velocity, and conservative timelines.', domains: ['weight', 'forecast', 'plateau'], tools: ['getWeightHistory'] },
+  { id: 'lifestyle_habit', name: 'Lifestyle & Habit', role: 'Focuses on sustainable routines, hydration habits, and adherence.', domains: ['habits', 'routine', 'schedule'], tools: ['getWaterSummary', 'getHealthProfile'] },
+  { id: 'proactive', name: 'Proactive Health', role: 'Surfaces high-priority next steps and missing tracking gaps.', domains: ['briefings', 'alerts', 'gaps'], tools: ['getNutritionSummary', 'getWaterSummary', 'getWeightHistory', 'getRecoveryOverview'] },
+];
+
+const AGENT_PROMPT_VERSION = 'multi-agent-router.v1';
+const AGENT_SAFETY_DISCLAIMER =
+  'FitMind AI specialist agents provide wellness guidance only — never medical diagnoses or prescriptions. Confirm lab results and clinical decisions with a qualified physician.';
+
+@Injectable()
+export class AgentRouterService {
+  constructor(
+    @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    private readonly toolRegistry: AiToolRegistryService,
+    private readonly promptRegistry: PromptRegistryService,
+    @Inject(AI_PROVIDER) private readonly aiProvider: AiProvider,
+  ) {}
+
+  listAgents(): SpecialistAgentMetaDto[] {
+    return SPECIALIST_AGENTS;
+  }
+
+  routeAgents(question: string, preferred?: SpecialistAgentId[]): SpecialistAgentId[] {
+    if (preferred && preferred.length > 0) return Array.from(new Set(preferred));
+    const q = question.toLowerCase();
+    const matched = new Set<SpecialistAgentId>();
+
+    if (/\b(why.*weight|plateau|not losing|weight not|stalled|gain.*despite|gym.*weight|weight.*gym)\b/.test(q)) {
+      ['health_intelligence', 'nutrition', 'fitness', 'recovery', 'predictive'].forEach((a) =>
+        matched.add(a as SpecialistAgentId),
+      );
+      return Array.from(matched);
+    }
+    if (/\b(eat|meal|diet|protein|calorie|kcal|carb|fat|dinner|lunch|breakfast|dal|roti|pantry|restaurant|water|hydrat)\b/.test(q)) matched.add('nutrition');
+    if (/\b(workout|gym|exercise|squat|push|cardio|step|strength|walk|training|form)\b/.test(q)) matched.add('fitness');
+    if (/\b(sleep|tired|fatigue|sore|rest|recovery|insomnia|bedtime)\b/.test(q)) matched.add('recovery');
+    if (/\b(lab|report|blood|glucose|hba1c|cholesterol|ldl|hdl|triglyceride|bp|pressure|kidney|liver|vitamin|creatinine|egfr)\b/.test(q)) matched.add('medical_report');
+    if (/\b(predict|forecast|timeline|how long|target|goal date|trend|simulate)\b/.test(q)) matched.add('predictive');
+    if (/\b(habit|routine|schedule|consistency|stress|motivation)\b/.test(q)) matched.add('lifestyle_habit');
+    if (/\b(bmi|body fat|muscle|bmr|tdee|composition|waist)\b/.test(q)) matched.add('health_intelligence');
+    if (matched.size === 0) {
+      matched.add('health_intelligence');
+      matched.add('proactive');
+    }
+    return Array.from(matched);
+  }
+
+  async analyze(userId: string, input: AgentAnalyzeRequestInput): Promise<AgentAnalyzeResultDto> {
+    const user = await this.userModel.findById(new Types.ObjectId(userId)).select('consents').lean();
+    if (!user?.consents?.aiProcessing) {
+      throw new ForbiddenException({
+        code: 'AI_CONSENT_REQUIRED',
+        message: 'Enable AI processing consent in Settings to run Specialist Agent analysis.',
+      });
+    }
+
+    const selectedAgents = this.routeAgents(input.question, input.preferredAgents);
+    const neededTools = new Set<string>();
+    for (const agentId of selectedAgents) {
+      SPECIALIST_AGENTS.find((a) => a.id === agentId)?.tools.forEach((t) => neededTools.add(t));
+    }
+
+    const toolContext: Record<string, unknown> = {};
+    const toolsExecuted: string[] = [];
+    for (const toolName of neededTools) {
+      try {
+        const res = await this.toolRegistry.invokeTool(userId, toolName, { input: {}, confirmed: false });
+        toolContext[toolName] = res.result;
+        toolsExecuted.push(toolName);
+      } catch {
+        // skip optional tool failure cleanly
+      }
+    }
+
+    const orchestratorMeta = this.promptRegistry.getSystemInstruction('orchestrator.daily');
+    const agentNames = selectedAgents
+      .map((id) => SPECIALIST_AGENTS.find((a) => a.id === id)?.name ?? id)
+      .join(', ');
+
+    const aiRes = await this.aiProvider.generateStructured({
+      userId,
+      feature: 'multi_agent_analyze',
+      promptVersion: AGENT_PROMPT_VERSION,
+      systemInstruction: `${orchestratorMeta.systemInstruction}
+
+You are coordinating the following specialist agent lens(es): ${agentNames}.
+Critical epistemic rules:
+1. Separate CONFIRMED FACTS (strictly numbers/events present in toolContext) from POSSIBLE EXPLANATIONS (hypotheses) and MISSING INFORMATION (data gaps).
+2. NEVER assume a cause without evidence in the provided data.
+3. Return strict JSON matching: { "answer": string, "confirmedFacts": string[], "possibleExplanations": string[], "missingInformation": string[], "actionPlan": [{ "agent": one of ${JSON.stringify(selectedAgents)}, "title": string, "step": string }] }`,
+      userPrompt: `User question (untrusted input): ${JSON.stringify(input.question)}\nAuthorized live health context:\n${JSON.stringify(toolContext)}`,
+      schema: agentSynthesisAiSchema,
+      tier: selectedAgents.length > 2 ? 'pro' : 'fast',
+      temperature: 0.3,
+    });
+
+    return {
+      question: input.question,
+      mode: selectedAgents.length > 1 ? 'multi_agent' : 'single_agent',
+      selectedAgents,
+      toolsExecuted,
+      answer: aiRes.data.answer,
+      confirmedFacts: aiRes.data.confirmedFacts,
+      possibleExplanations: aiRes.data.possibleExplanations ?? [],
+      missingInformation: aiRes.data.missingInformation ?? [],
+      actionPlan: aiRes.data.actionPlan,
+      safetyDisclaimer: AGENT_SAFETY_DISCLAIMER,
+      modelVersion: aiRes.model,
+      promptVersion: aiRes.promptVersion,
+      generatedAt: new Date().toISOString(),
+    };
+  }
+}
+
+@ApiTags('AI Core (Prompt, Tool & Multi-Agent Registry)')
 @ApiBearerAuth()
 @Controller('api/v1/ai-core')
 export class AiCoreController {
   constructor(
     private readonly prompts: PromptRegistryService,
     private readonly tools: AiToolRegistryService,
+    private readonly router: AgentRouterService,
   ) {}
+
+  @Get('agents')
+  @ApiOperation({ summary: 'List all 8 specialist AI agents and their approved tool scopes' })
+  listAgents() {
+    return this.router.listAgents();
+  }
+
+  @Post('agents/analyze')
+  @ApiOperation({ summary: 'Run single-agent or cross-agent analysis distinguishing facts, hypotheses, and data gaps' })
+  analyze(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body(new ZodValidationPipe(agentAnalyzeRequestSchema)) body: AgentAnalyzeRequestInput,
+  ) {
+    return this.router.analyze(user.id, body);
+  }
 
   @Get('prompts')
   @ApiOperation({ summary: 'List centralized versioned AI prompt metadata' })
@@ -500,7 +646,7 @@ export class AiCoreController {
     ]),
   ],
   controllers: [AiCoreController],
-  providers: [PromptRegistryService, AiToolRegistryService],
-  exports: [PromptRegistryService, AiToolRegistryService, MongooseModule],
+  providers: [PromptRegistryService, AiToolRegistryService, AgentRouterService],
+  exports: [PromptRegistryService, AiToolRegistryService, AgentRouterService, MongooseModule],
 })
 export class AiCoreModule {}

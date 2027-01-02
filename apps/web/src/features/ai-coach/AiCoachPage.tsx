@@ -38,6 +38,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { apiClient, getApiErrorMessage } from '../../lib/api';
 import { useAuthStore } from '../../stores/auth.store';
 import { useUiStore } from '../../stores/ui.store';
+import { MultiAgentPanel } from './MultiAgentPanel';
 
 const STARTER_PROMPTS = [
   'What should I eat today?',
@@ -342,6 +343,8 @@ export function AiCoachPage() {
           </Card>
         </Grid>
       </Grid>
+
+      <MultiAgentPanel />
     </Box>
   );
 }

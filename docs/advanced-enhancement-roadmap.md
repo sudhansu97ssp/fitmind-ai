@@ -87,8 +87,10 @@
    - Built `CommandCentrePage.tsx` (`/app/command-centre`) with quick workflow actions, **Preview → Confirm → Execute** dialogs for mutating actions (`createReminder`, `sync-grocery`), read-only tool runners (`calculateHealthMetrics`, `getLatestMetrics`, `recovery/assess`, PDF report download), full **Approved Tool Registry** explorer, and live **Execution Audit Trail** (`ai_execution_records`).
    - Added to **Insights & AI Tools** sidebar group & `Ctrl+K` Command Palette.
    - Verified: `build:shared`, `typecheck -w @fitmind/web`, `build:web` (PWA `14 entries`) green.
-6. **Phase 6 — Multimodal Hardening & External Adapters**
-   - Wire private S3/R2 presigned storage adapter when credentials are provisioned (medical report images, PDFs, progress photos, workout video queue).
+6. **Phase 6 — Multimodal Hardening & External Adapters — COMPLETE (Adapter Ready; Credentials Pending)**
+   - Added global `StorageModule` (`STORAGE_PROVIDER` / `ConfigurableStorageProvider`) with `GET /api/v1/storage/capabilities` and `POST /api/v1/storage/presign-upload`.
+   - Enforces strict MIME allowlists & max size limits per category (`progress_photo`, `food_photo`, `health_document`, `workout_video`), generates user-scoped object keys (`users/{userId}/{category}/{uuid}.{ext}`), and returns honest `503 STORAGE_NOT_CONFIGURED` until S3/R2 or Cloudinary creds exist.
+   - Verified: `phase6-storage.spec.ts` (**PASS**), `typecheck`, `build:api`.
 7. **Phase 7 — Proactive Approval-Gated Workflows**
    - Event-driven approved workflows (daily meal prep, grocery sync, rest-day suggestions, checkup prep summaries) using `outbox` + persistent schedules.
 8. **Phase 8 — AI Evaluation, Observability & Security Audit**

@@ -11,6 +11,7 @@ import { HealthCheckModule } from './health-check/health-check.module';
 import { EmailModule } from './providers/email/email.module';
 import { AiModule } from './providers/ai/ai.module';
 import { PushModule } from './providers/notifications/push.module';
+import { StorageModule } from './providers/storage/storage.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { OutboxModule } from './modules/outbox/outbox.module';
 import { UsersModule } from './modules/users/users.module';
@@ -75,6 +76,7 @@ import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
     EmailModule,
     AiModule,
     PushModule,
+    StorageModule,
     AuditModule,
     OutboxModule,
     UsersModule,

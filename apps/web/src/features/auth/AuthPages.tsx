@@ -10,17 +10,20 @@ import {
   FormControlLabel,
   FormHelperText,
   IconButton,
+  InputAdornment,
   Link,
   Stack,
   TextField,
+  type TextFieldProps,
   Typography,
-  alpha,
   useTheme,
 } from '@mui/material';
 import {
   DarkModeOutlined,
   LightModeOutlined,
   SecurityOutlined,
+  VisibilityOffOutlined,
+  VisibilityOutlined,
 } from '@mui/icons-material';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -42,6 +45,36 @@ import { FitMindLogo } from '../../components/FitMindLogo';
 import { API_BASE_URL, apiClient, getApiErrorMessage } from '../../lib/api';
 import { useAuthStore } from '../../stores/auth.store';
 import { useUiStore } from '../../stores/ui.store';
+
+function PasswordField(props: Omit<TextFieldProps, 'type'>) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <TextField
+      {...props}
+      type={visible ? 'text' : 'password'}
+      InputProps={{
+        ...props.InputProps,
+        endAdornment: (
+          <InputAdornment position="end">
+            <IconButton
+              aria-label={visible ? 'Hide password' : 'Show password'}
+              onClick={() => setVisible((v) => !v)}
+              onMouseDown={(e) => e.preventDefault()}
+              edge="end"
+              size="small"
+            >
+              {visible ? (
+                <VisibilityOffOutlined fontSize="small" />
+              ) : (
+                <VisibilityOutlined fontSize="small" />
+              )}
+            </IconButton>
+          </InputAdornment>
+        ),
+      }}
+    />
+  );
+}
 
 function AuthLayout({
   title,
@@ -179,9 +212,8 @@ export function LoginPage() {
             helperText={errors.email?.message}
             {...register('email')}
           />
-          <TextField
+          <PasswordField
             label="Password"
-            type="password"
             autoComplete="current-password"
             fullWidth
             error={Boolean(errors.password)}
@@ -286,9 +318,8 @@ export function RegisterPage() {
             helperText={errors.email?.message}
             {...register('email')}
           />
-          <TextField
+          <PasswordField
             label="Password"
-            type="password"
             autoComplete="new-password"
             fullWidth
             error={Boolean(errors.password)}
@@ -434,9 +465,9 @@ export function ResetPasswordPage() {
           {!token && <Alert severity="warning">Reset token is missing from the link.</Alert>}
           {error && <Alert severity="error">{error}</Alert>}
           {done && <Alert severity="success">Password updated! Redirecting to sign in…</Alert>}
-          <TextField
+          <PasswordField
             label="New password"
-            type="password"
+            autoComplete="new-password"
             fullWidth
             error={Boolean(errors.newPassword)}
             helperText={errors.newPassword?.message}

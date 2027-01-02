@@ -47,6 +47,8 @@ import { MetricsModule } from './modules/metrics/metrics.module';
 import { AiCoreModule } from './modules/ai-core/ai-core.module';
 import { ScorecardModule } from './modules/scorecard/scorecard.module';
 import { AiMemoryModule } from './modules/ai-memory/ai-memory.module';
+import { WorkflowsModule } from './modules/workflows/workflows.module';
+import { AiObservabilityModule } from './modules/ai-eval/ai-eval.module';
 import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
 
 @Module({
@@ -113,6 +115,8 @@ import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
     AiCoreModule,
     ScorecardModule,
     AiMemoryModule,
+    WorkflowsModule,
+    AiObservabilityModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

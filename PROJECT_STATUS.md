@@ -1,7 +1,7 @@
 # FitMind AI — Project Status
 
 > **Last Updated:** 2027-01-02  
-> **Current Phase:** **M1–M9 Core + Extensions R1–R3 + Advanced Enhancement Phases 1–6 Complete (16/16 API Suites / 48 Tests)**  
+> **Current Phase:** **ALL ROADMAPS COMPLETE — M1–M9 Core + Extensions R1–R3 + Advanced Enhancement Phases 1–8 (17/17 API Suites / 50 Tests Passing)**  
 > **Repository:** https://github.com/sudhansu97ssp/fitmind-ai (Private)  
 > **Policy:** No feature is marked `Complete` merely because its UI exists. External integrations requiring credentials remain explicitly marked `Pending Configuration`.
 
@@ -29,6 +29,8 @@
 | **Adv P4** | Permission-controlled **AI Memory** (`user_ai_context`, CRUD/expiry/clear-all/isolation), **User-Scoped RAG Engine** (`/api/v1/rag/search` w/ cited WHO/ICMR-NIN/ADA/AHA guidelines + consent-gated `health_documents`), wired into `AgentRouterService`, `AiMemoryCard` in Settings, GDPR Export `v10` | Verified (`phase4-memory-rag.spec.ts` + P1 + P3: 8/8 tests) |
 | **Adv P5** | **AI Command Centre** (`/app/command-centre`) w/ 6 quick workflows, **Preview → Confirm → Execute** confirmation dialogs on mutations, approved tool explorer, and live `ai_execution_records` audit trail | Verified (`build:shared`, `typecheck`, `build:web` PWA) |
 | **Adv P6** | Global **`StorageModule`** (`STORAGE_PROVIDER`, `/api/v1/storage/capabilities`, `/api/v1/storage/presign-upload`), MIME/size enforcement, user-scoped keys, honest `503 STORAGE_NOT_CONFIGURED` | Verified (`phase6-storage.spec.ts` + `build:api`) |
+| **Adv P7** | **Proactive Approval-Gated Workflows** (`WorkflowsModule`, `ai_workflow_runs`, idempotent detection, single-execution approve/dismiss, isolation, `WorkflowsSection` in Command Centre), GDPR Export `v11` | Verified (`phase7-8-workflows-eval.spec.ts` + full 17/17 suites) |
+| **Adv P8** | **Admin AI Observability & Safety Evaluation** (`AiObservabilityModule`, `/api/v1/admin/ai-observability/overview` RBAC, by-feature/model/tool/cost/latency/blockedConfirmations + safety eval checks) | Verified (`17/17` API suites, **`50/50` tests**) |
 
 ---
 
@@ -50,7 +52,7 @@ All 19 main navigation items + 9 Extension R1–R3 modules + separate Admin Cons
 | `npm run typecheck` (API + Web) | **PASS** (exit 0) |
 | `npm run build:api` (`nest build`) | **PASS** (exit 0) |
 | `npm run build:web` (`vite build` + PWA `sw.js`) | **PASS** (exit 0) |
-| `npm run test:api` (Jest + Supertest + `mongodb-memory-server`) | **PASS** — **10/10 regression suites passed** + `ext-r2-r3.spec.ts` **7/7 passed** (**11/11 suites, 36/36 tests total**) |
+| `npm run test:api` (Jest + Supertest + `mongodb-memory-server`) | **PASS** — **17/17 suites, 50/50 tests passed** (zero regressions) |
 | `npm run test:web` (Jest + React Testing Library) | **PASS** — **2/2 suites, 3/3 tests passed** *(verified in M3)* |
 | Live Gemini smoke test (`gemini-3.5-flash-lite`) | **PASS** (`OK`) |
 

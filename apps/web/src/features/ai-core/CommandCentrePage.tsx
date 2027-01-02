@@ -37,6 +37,7 @@ import type {
 import { PageHeader } from '../../components/PageHeader';
 import { apiClient, getApiErrorMessage } from '../../lib/api';
 import { useUiStore } from '../../stores/ui.store';
+import { WorkflowsSection } from './WorkflowsSection';
 
 function defaultReminderTime(): string {
   const d = new Date(Date.now() + 2 * 3600000);
@@ -206,6 +207,8 @@ export function CommandCentrePage() {
       <Alert severity="info" sx={{ mb: 3 }}>
         Actions that modify your records always display a preview and require explicit confirmation before executing. Every tool run is recorded below.
       </Alert>
+
+      <WorkflowsSection />
 
       {/* Quick Workflows */}
       <Grid container spacing={2} sx={{ mb: 3 }}>

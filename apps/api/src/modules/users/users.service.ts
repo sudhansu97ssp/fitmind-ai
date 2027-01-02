@@ -177,6 +177,7 @@ export class UsersService {
       healthObservations,
       aiExecutionRecords,
       aiMemoryItems,
+      aiWorkflowRuns,
     ] = await Promise.all([
       this.profileModel.findOne({ userId: oid }).lean(),
       this.connection.collection('weight_logs').find({ userId: oid }).sort({ loggedAt: -1 }).toArray(),
@@ -216,6 +217,7 @@ export class UsersService {
       this.connection.collection('health_observations').find({ userId: oid }).toArray(),
       this.connection.collection('ai_execution_records').find({ userId: oid }).toArray(),
       this.connection.collection('user_ai_context').find({ userId: oid }).toArray(),
+      this.connection.collection('ai_workflow_runs').find({ userId: oid }).toArray(),
     ]);
 
     await this.audit.record({
@@ -229,7 +231,7 @@ export class UsersService {
 
     return {
       exportedAt: new Date().toISOString(),
-      version: 10,
+      version: 11,
       account: toAuthUserDto(user),
       healthProfile: profile
         ? { ...profile, _id: profile._id.toString(), userId: profile.userId.toString() }
@@ -271,6 +273,7 @@ export class UsersService {
       healthObservations,
       aiExecutionRecords,
       aiMemoryItems,
+      aiWorkflowRuns,
     };
   }
 
@@ -328,6 +331,7 @@ export class UsersService {
       this.connection.collection('health_observations').deleteMany({ userId: oid }),
       this.connection.collection('ai_execution_records').deleteMany({ userId: oid }),
       this.connection.collection('user_ai_context').deleteMany({ userId: oid }),
+      this.connection.collection('ai_workflow_runs').deleteMany({ userId: oid }),
     ]);
     const res = await this.userModel.deleteOne({ _id: oid });
     if (res.deletedCount === 0) {

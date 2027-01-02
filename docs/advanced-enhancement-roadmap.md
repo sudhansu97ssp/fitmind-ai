@@ -91,10 +91,13 @@
    - Added global `StorageModule` (`STORAGE_PROVIDER` / `ConfigurableStorageProvider`) with `GET /api/v1/storage/capabilities` and `POST /api/v1/storage/presign-upload`.
    - Enforces strict MIME allowlists & max size limits per category (`progress_photo`, `food_photo`, `health_document`, `workout_video`), generates user-scoped object keys (`users/{userId}/{category}/{uuid}.{ext}`), and returns honest `503 STORAGE_NOT_CONFIGURED` until S3/R2 or Cloudinary creds exist.
    - Verified: `phase6-storage.spec.ts` (**PASS**), `typecheck`, `build:api`.
-7. **Phase 7 — Proactive Approval-Gated Workflows**
-   - Event-driven approved workflows (daily meal prep, grocery sync, rest-day suggestions, checkup prep summaries) using `outbox` + persistent schedules.
-8. **Phase 8 — AI Evaluation, Observability & Security Audit**
-   - Automated mock-AI evaluation datasets (missing/stale/contradictory/unsafe inputs), Admin AI observability dashboard extensions (per-agent, per-tool, safety rejections), full regression + security verification.
+7. **Phase 7 — Proactive Approval-Gated Workflows — COMPLETE**
+   - `WorkflowsModule` (`/api/v1/workflows`, `ai_workflow_runs`): idempotent daily condition detection (`pantry_low_stock_sync`, `hydration_reminder`, `recovery_rest_day_reminder`), `pending_approval` → `approve` (executes once via `AiToolRegistryService` / `PantryService`; blocks double execution!) or `dismiss`, strict `userId` isolation.
+   - Mounted `WorkflowsSection` inside `CommandCentrePage.tsx` (`/app/command-centre`).
+8. **Phase 8 — AI Evaluation, Observability & Full Regression — COMPLETE**
+   - `AiObservabilityModule` (`/api/v1/admin/ai-observability/overview`, `@Roles('admin')`): aggregates real `ai_usage_logs` (requests, failures, error rate %, latency, tokens, estimated USD cost by feature & model) + `ai_execution_records` (`blockedConfirmations`, tool stats).
+   - GDPR export bumped to `version: 11` (`aiWorkflowRuns`) + cascade delete.
+   - **Full Regression Verified:** `build:shared`, `typecheck`, `build:api`, `build:web` (PWA `14 entries`), **17/17 API Jest suites (50/50 tests)** passing with zero regressions.
 
 ---
 

@@ -638,18 +638,32 @@ export function AppShell() {
             borderBottom: `1px solid ${theme.palette.divider}`,
           }}
         >
-          <Toolbar sx={{ justifyContent: 'space-between', px: { xs: 2, md: 3.5 } }}>
-            <Stack direction="row" spacing={1.5} alignItems="center" sx={{ flex: 1, maxWidth: 420 }}>
+          <Toolbar
+            sx={{
+              justifyContent: 'space-between',
+              px: { xs: 1.5, sm: 3, md: 3.5 },
+              minHeight: { xs: 58, md: 64 },
+              gap: 1,
+            }}
+          >
+            <Stack
+              direction="row"
+              spacing={{ xs: 1, sm: 1.5 }}
+              alignItems="center"
+              sx={{ flex: 1, minWidth: 0, maxWidth: 420 }}
+            >
               {!isDesktop && (
                 <IconButton
                   onClick={() => setMobileNavOpen(true)}
                   aria-label="Open navigation menu"
                   edge="start"
+                  size="small"
+                  sx={{ p: 1 }}
                 >
                   <MenuOutlined />
                 </IconButton>
               )}
-              {!isDesktop && <FitMindLogo size={28} />}
+              {!isDesktop && <FitMindLogo size={26} />}
               {isDesktop && (
                 <Box
                   component="button"
@@ -695,25 +709,27 @@ export function AppShell() {
               )}
             </Stack>
 
-            <Stack direction="row" spacing={0.75} alignItems="center">
+            <Stack direction="row" spacing={{ xs: 0.25, sm: 0.75 }} alignItems="center" sx={{ flexShrink: 0 }}>
               {!isDesktop && (
                 <Tooltip title="Quick jump">
-                  <IconButton onClick={() => setCommandOpen(true)} aria-label="Quick search">
+                  <IconButton onClick={() => setCommandOpen(true)} aria-label="Quick search" size="small" sx={{ p: 0.9 }}>
                     <SearchOutlined fontSize="small" />
                   </IconButton>
                 </Tooltip>
               )}
-              <Tooltip title="Voice health logging">
-                <IconButton
-                  onClick={() => setVoiceDialogOpen(true)}
-                  aria-label="Open voice logging"
-                  color="primary"
-                >
-                  <MicNoneOutlined fontSize="small" />
-                </IconButton>
-              </Tooltip>
+              {isDesktop && (
+                <Tooltip title="Voice health logging">
+                  <IconButton
+                    onClick={() => setVoiceDialogOpen(true)}
+                    aria-label="Open voice logging"
+                    color="primary"
+                  >
+                    <MicNoneOutlined fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              )}
               <Tooltip title={`Switch to ${themeMode === 'dark' ? 'light' : 'dark'} theme`}>
-                <IconButton onClick={toggleTheme} aria-label="Toggle theme">
+                <IconButton onClick={toggleTheme} aria-label="Toggle theme" size={isDesktop ? 'medium' : 'small'} sx={{ p: isDesktop ? undefined : 0.9 }}>
                   {themeMode === 'dark' ? (
                     <LightModeOutlined fontSize="small" />
                   ) : (
@@ -793,10 +809,11 @@ export function AppShell() {
             flex: 1,
             width: '100%',
             maxWidth: 1320,
+            overflowX: 'hidden',
             mx: 'auto',
-            px: { xs: 2, sm: 3, md: 4 },
-            pt: { xs: 2.5, md: 3.5 },
-            pb: { xs: 11, lg: 4 },
+            px: { xs: 1.5, sm: 3, md: 4 },
+            pt: { xs: 2, sm: 2.5, md: 3.5 },
+            pb: { xs: 'calc(92px + env(safe-area-inset-bottom))', lg: 4 },
           }}
         >
           <Outlet />
@@ -873,7 +890,7 @@ export function AppShell() {
         </List>
       </Dialog>
 
-      {/* Mobile Bottom Navigation Bar */}
+      {/* Mobile Bottom Navigation Bar (exact 5-column grid so center Voice FAB stays dead-center) */}
       {!isDesktop && (
         <Box
           component="nav"
@@ -884,12 +901,14 @@ export function AppShell() {
             left: 0,
             right: 0,
             zIndex: 1200,
-            display: 'flex',
+            display: 'grid',
+            gridTemplateColumns: 'repeat(5, 1fr)',
             alignItems: 'center',
-            justifyContent: 'space-around',
-            bgcolor: alpha(theme.palette.background.paper, 0.94),
+            justifyItems: 'center',
+            bgcolor: alpha(theme.palette.background.paper, 0.96),
             backdropFilter: 'blur(16px)',
             borderTop: `1px solid ${theme.palette.divider}`,
+            px: 0.5,
             pt: 0.75,
             pb: 'calc(0.5rem + env(safe-area-inset-bottom))',
           }}
@@ -909,20 +928,23 @@ export function AppShell() {
                 type="button"
                 onClick={() => handleNav(nav.path)}
                 sx={{
+                  width: '100%',
+                  minHeight: 48,
                   background: 'none',
                   border: 'none',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   gap: 0.25,
-                  px: 1.5,
                   py: 0.5,
+                  borderRadius: 2,
                   cursor: 'pointer',
                   color: active ? 'primary.main' : 'text.secondary',
                 }}
               >
                 {nav.icon}
-                <Typography variant="caption" sx={{ fontSize: '0.68rem', fontWeight: active ? 700 : 500 }}>
+                <Typography variant="caption" sx={{ fontSize: '0.68rem', fontWeight: active ? 700 : 500, lineHeight: 1 }}>
                   {nav.label}
                 </Typography>
               </Box>
@@ -933,12 +955,13 @@ export function AppShell() {
             onClick={() => setVoiceDialogOpen(true)}
             aria-label="Quick voice log"
             sx={{
-              width: 48,
-              height: 48,
-              mt: -2.25,
+              width: 50,
+              height: 50,
+              mt: -2.75,
               color: '#FFFFFF',
               background: 'linear-gradient(135deg, #059669 0%, #0D9488 100%)',
-              boxShadow: '0 6px 18px rgba(5,150,105,0.38)',
+              boxShadow: '0 6px 18px rgba(5,150,105,0.42)',
+              border: `3px solid ${theme.palette.background.paper}`,
               '&:hover': { filter: 'brightness(1.06)' },
             }}
           >
@@ -950,20 +973,23 @@ export function AppShell() {
             type="button"
             onClick={() => handleNav('/app/weight')}
             sx={{
+              width: '100%',
+              minHeight: 48,
               background: 'none',
               border: 'none',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
+              justifyContent: 'center',
               gap: 0.25,
-              px: 1.5,
               py: 0.5,
+              borderRadius: 2,
               cursor: 'pointer',
               color: location.pathname.startsWith('/app/weight') ? 'primary.main' : 'text.secondary',
             }}
           >
             <ScaleOutlined fontSize="small" />
-            <Typography variant="caption" sx={{ fontSize: '0.68rem', fontWeight: 500 }}>
+            <Typography variant="caption" sx={{ fontSize: '0.68rem', fontWeight: location.pathname.startsWith('/app/weight') ? 700 : 500, lineHeight: 1 }}>
               Weight
             </Typography>
           </Box>
@@ -973,20 +999,23 @@ export function AppShell() {
             type="button"
             onClick={() => setMobileNavOpen(true)}
             sx={{
+              width: '100%',
+              minHeight: 48,
               background: 'none',
               border: 'none',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
+              justifyContent: 'center',
               gap: 0.25,
-              px: 1.5,
               py: 0.5,
+              borderRadius: 2,
               cursor: 'pointer',
               color: 'text.secondary',
             }}
           >
             <MenuOutlined fontSize="small" />
-            <Typography variant="caption" sx={{ fontSize: '0.68rem', fontWeight: 500 }}>
+            <Typography variant="caption" sx={{ fontSize: '0.68rem', fontWeight: 500, lineHeight: 1 }}>
               More
             </Typography>
           </Box>

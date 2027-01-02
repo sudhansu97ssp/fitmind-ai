@@ -1,4 +1,4 @@
-import { createTheme, alpha, type Theme } from '@mui/material/styles';
+import { createTheme, responsiveFontSizes, alpha, type Theme } from '@mui/material/styles';
 
 export type ThemeMode = 'light' | 'dark';
 
@@ -17,7 +17,7 @@ export function buildFitMindTheme(mode: ThemeMode): Theme {
   const textPrimary = isDark ? '#F1F5F9' : '#0F172A';
   const textSecondary = isDark ? '#94A3B8' : '#475569';
 
-  return createTheme({
+  const baseTheme = createTheme({
     palette: {
       mode,
       primary: {
@@ -91,6 +91,10 @@ export function buildFitMindTheme(mode: ThemeMode): Theme {
     components: {
       MuiCssBaseline: {
         styleOverrides: {
+          'html, body, #root': {
+            overflowX: 'hidden',
+            maxWidth: '100%',
+          },
           body: {
             backgroundColor: bgDefault,
             color: textPrimary,
@@ -140,6 +144,53 @@ export function buildFitMindTheme(mode: ThemeMode): Theme {
           },
         },
       },
+      MuiCardContent: {
+        styleOverrides: {
+          root: {
+            padding: 16,
+            '&:last-child': { paddingBottom: 16 },
+            '@media (min-width:600px)': {
+              padding: 24,
+              '&:last-child': { paddingBottom: 24 },
+            },
+          },
+        },
+      },
+      MuiTableContainer: {
+        styleOverrides: {
+          root: {
+            overflowX: 'auto',
+            WebkitOverflowScrolling: 'touch',
+          },
+        },
+      },
+      MuiTabs: {
+        defaultProps: {
+          variant: 'scrollable',
+          scrollButtons: 'auto',
+          allowScrollButtonsMobile: true,
+        },
+      },
+      MuiAlert: {
+        styleOverrides: {
+          root: {
+            borderRadius: 12,
+            '@media (max-width:599.95px)': {
+              flexWrap: 'wrap',
+              '& .MuiAlert-action': {
+                width: '100%',
+                justifyContent: 'flex-end',
+                marginLeft: 0,
+                paddingLeft: 0,
+                paddingTop: 4,
+              },
+            },
+          },
+          message: {
+            wordBreak: 'break-word',
+          },
+        },
+      },
       MuiPaper: {
         styleOverrides: {
           root: {
@@ -181,4 +232,6 @@ export function buildFitMindTheme(mode: ThemeMode): Theme {
       },
     },
   });
+
+  return responsiveFontSizes(baseTheme);
 }

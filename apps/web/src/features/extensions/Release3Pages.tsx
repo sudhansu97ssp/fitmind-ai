@@ -226,18 +226,18 @@ export function CalendarPage() {
           {events.map((ev) => (
             <Card key={ev.id} sx={{ opacity: ev.completed ? 0.72 : 1 }}>
               <CardContent sx={{ p: 2, '&:last-child': { pb: 2 } }}>
-                <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="space-between">
-                  <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
+                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={{ xs: 1, sm: 1.5 }} alignItems={{ xs: 'flex-start', sm: 'center' }} justifyContent="space-between">
+                  <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0, width: { xs: '100%', sm: 'auto' } }}>
                     <Checkbox
                       checked={ev.completed}
                       onChange={(e) => completeMut.mutate({ id: ev.id, completed: e.target.checked })}
                       size="small"
                     />
-                    <Box sx={{ minWidth: 0 }}>
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
                       <Typography
                         variant="subtitle2"
                         fontWeight={700}
-                        sx={{ textDecoration: ev.completed ? 'line-through' : 'none' }}
+                        sx={{ textDecoration: ev.completed ? 'line-through' : 'none', wordBreak: 'break-word' }}
                       >
                         {ev.title}
                       </Typography>
@@ -246,7 +246,7 @@ export function CalendarPage() {
                       </Typography>
                     </Box>
                   </Stack>
-                  <Stack direction="row" spacing={1} alignItems="center">
+                  <Stack direction="row" spacing={1} alignItems="center" sx={{ alignSelf: { xs: 'flex-end', sm: 'center' } }}>
                     <Chip size="small" label={ev.eventType.replace('_', ' ')} variant="outlined" />
                     <IconButton size="small" color="error" onClick={() => delMut.mutate(ev.id)}>
                       <DeleteOutlineOutlined fontSize="small" />

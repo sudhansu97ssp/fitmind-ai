@@ -126,7 +126,7 @@ export function PantryPage() {
         title="Smart Pantry"
         subtitle="Track household ingredients, low-stock thresholds, and expiry dates. Sync restocks directly to your Grocery Planner."
         badge={
-          <Stack direction="row" spacing={1}>
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
             {lowCount > 0 && <Chip size="small" color="warning" label={`${lowCount} low stock`} />}
             {expCount > 0 && <Chip size="small" color="error" variant="outlined" label={`${expCount} expiring/expired`} />}
           </Stack>

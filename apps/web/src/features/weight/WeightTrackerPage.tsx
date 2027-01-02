@@ -449,6 +449,7 @@ export function WeightTrackerPage() {
                     Weekly Averages
                   </Typography>
                   {summary?.weeklyAverages?.length ? (
+                    <TableContainer>
                     <Table size="small">
                       <TableHead>
                         <TableRow>
@@ -473,6 +474,7 @@ export function WeightTrackerPage() {
                         ))}
                       </TableBody>
                     </Table>
+                    </TableContainer>
                   ) : (
                     <Typography variant="body2" color="text.secondary">
                       Log entries to see weekly rollups.
@@ -489,6 +491,7 @@ export function WeightTrackerPage() {
                     Monthly Averages
                   </Typography>
                   {summary?.monthlyAverages?.length ? (
+                    <TableContainer>
                     <Table size="small">
                       <TableHead>
                         <TableRow>
@@ -513,6 +516,7 @@ export function WeightTrackerPage() {
                         ))}
                       </TableBody>
                     </Table>
+                    </TableContainer>
                   ) : (
                     <Typography variant="body2" color="text.secondary">
                       Log entries to see monthly rollups.

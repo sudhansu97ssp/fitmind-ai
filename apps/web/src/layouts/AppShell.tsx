@@ -42,6 +42,7 @@ import {
   FastfoodOutlined,
   FitnessCenterOutlined,
   GroupsOutlined,
+  BiotechOutlined,
   HubOutlined,
   InsightsOutlined,
   KitchenOutlined,
@@ -106,6 +107,7 @@ const NAV_ICONS: Record<string, ReactNode> = {
   calendar: <CalendarTodayOutlined fontSize="small" />,
   challenges: <GroupsOutlined fontSize="small" />,
   'workout-form': <AccessibilityNewOutlined fontSize="small" />,
+  metrics: <BiotechOutlined fontSize="small" />,
 };
 
 interface NavSection {
@@ -140,7 +142,7 @@ const NAV_SECTIONS: NavSection[] = [
     id: 'tracking',
     label: 'Progress & Social',
     icon: <TimelineOutlined sx={{ fontSize: 17 }} />,
-    keys: ['weight', 'timeline', 'habits', 'journal', 'challenges', 'documents'],
+    keys: ['weight', 'metrics', 'timeline', 'habits', 'journal', 'challenges', 'documents'],
   },
   {
     id: 'account',

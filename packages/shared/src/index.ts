@@ -217,7 +217,7 @@ export interface AppNavItem {
   key: string;
   label: string;
   path: string;
-  milestone: 'M1' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | 'M7' | 'M8' | 'R1' | 'R2' | 'R3';
+  milestone: 'M1' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6' | 'M7' | 'M8' | 'R1' | 'R2' | 'R3' | 'P1';
   implemented: boolean;
   group: 'core' | 'nutrition' | 'activity' | 'intelligence' | 'tracking' | 'system';
   description: string;
@@ -254,6 +254,8 @@ export const FITMIND_NAV_ITEMS: AppNavItem[] = [
   { key: 'calendar', label: 'Smart Calendar', path: '/app/calendar', milestone: 'R3', implemented: true, group: 'system', description: 'Health scheduling, recurring routines & calendar sync status' },
   { key: 'challenges', label: 'Challenges', path: '/app/challenges', milestone: 'R3', implemented: true, group: 'tracking', description: 'Opt-in friends & couple challenges with strict privacy' },
   { key: 'workout-form', label: 'Form Assistant', path: '/app/workout-form', milestone: 'R3', implemented: true, group: 'activity', description: 'Exercise technique cues & video pose pipeline readiness' },
+  // Advanced Intelligence Phase 1
+  { key: 'metrics', label: 'Health Metrics & Labs', path: '/app/metrics', milestone: 'P1', implemented: true, group: 'tracking', description: 'Vitals, lipids, metabolic, kidney, liver, micronutrients & reference ranges' },
 ];
 
 export * from './m2';
@@ -264,3 +266,4 @@ export * from './m6';
 export * from './m7';
 export * from './ext-r1';
 export * from './ext-r2-r3';
+export * from './metrics';

@@ -42,6 +42,8 @@ import { RecoveryModule } from './modules/recovery/recovery.module';
 import { CalendarModule } from './modules/calendar/calendar.module';
 import { SocialModule } from './modules/social/social.module';
 import { WorkoutFormModule } from './modules/workout-form/workout-form.module';
+import { MetricsModule } from './modules/metrics/metrics.module';
+import { AiCoreModule } from './modules/ai-core/ai-core.module';
 import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
 
 @Module({
@@ -103,6 +105,8 @@ import { JwtAuthGuard, RolesGuard } from './modules/auth/guards/auth.guards';
     CalendarModule,
     SocialModule,
     WorkoutFormModule,
+    MetricsModule,
+    AiCoreModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: AllExceptionsFilter },

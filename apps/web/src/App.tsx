@@ -36,6 +36,7 @@ import { ReportsPage } from './features/reports/ReportsPage';
 import { DigitalTwinPage, HealthInsightsPage, SimulatorPage } from './features/intelligence/Release1Pages';
 import { PantryPage, RecoveryPage, RestaurantPage } from './features/extensions/Release2Pages';
 import { CalendarPage, ChallengesPage, WorkoutFormPage } from './features/extensions/Release3Pages';
+import { HealthMetricsPage } from './features/metrics/HealthMetricsPage';
 import { ModuleRoadmapPage } from './features/roadmap/ModuleRoadmapPage';
 import { AdminPage } from './features/admin/AdminPage';
 
@@ -152,6 +153,7 @@ export function App() {
               <Route path="calendar" element={<CalendarPage />} />
               <Route path="challenges" element={<ChallengesPage />} />
               <Route path="workout-form" element={<WorkoutFormPage />} />
+              <Route path="metrics" element={<HealthMetricsPage />} />
               <Route path="settings" element={<SettingsPage />} />
               {plannedItems.map((item) => (
                 <Route

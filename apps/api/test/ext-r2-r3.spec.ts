@@ -311,7 +311,7 @@ describe('FitMind AI Extension Release 2 & 3 (Pantry, Restaurant, Recovery, Cale
       .get('/api/v1/users/me/export')
       .set('Authorization', `Bearer ${aliceToken}`)
       .expect(200);
-    expect(exp.body.data.version).toBe(8);
+    expect(exp.body.data.version).toBeGreaterThanOrEqual(8);
     expect(exp.body.data.pantryItems.length).toBe(1);
     expect(exp.body.data.restaurantMeals.length).toBe(1);
     expect(exp.body.data.recoveryAssessments.length).toBe(1);

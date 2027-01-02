@@ -174,6 +174,8 @@ export class UsersService {
       challengeParticipants,
       challengeProgress,
       workoutFormAnalyses,
+      healthObservations,
+      aiExecutionRecords,
     ] = await Promise.all([
       this.profileModel.findOne({ userId: oid }).lean(),
       this.connection.collection('weight_logs').find({ userId: oid }).sort({ loggedAt: -1 }).toArray(),
@@ -210,6 +212,8 @@ export class UsersService {
       this.connection.collection('challenge_participants').find({ userId: oid }).toArray(),
       this.connection.collection('challenge_progress').find({ userId: oid }).toArray(),
       this.connection.collection('workout_form_analyses').find({ userId: oid }).toArray(),
+      this.connection.collection('health_observations').find({ userId: oid }).toArray(),
+      this.connection.collection('ai_execution_records').find({ userId: oid }).toArray(),
     ]);
 
     await this.audit.record({
@@ -223,7 +227,7 @@ export class UsersService {
 
     return {
       exportedAt: new Date().toISOString(),
-      version: 8,
+      version: 9,
       account: toAuthUserDto(user),
       healthProfile: profile
         ? { ...profile, _id: profile._id.toString(), userId: profile.userId.toString() }
@@ -262,6 +266,8 @@ export class UsersService {
       challengeParticipants,
       challengeProgress,
       workoutFormAnalyses,
+      healthObservations,
+      aiExecutionRecords,
     };
   }
 
@@ -316,6 +322,8 @@ export class UsersService {
       this.connection.collection('challenge_progress').deleteMany({ userId: oid }),
       this.connection.collection('challenges').deleteMany({ createdBy: oid, groupId: { $exists: false } }),
       this.connection.collection('workout_form_analyses').deleteMany({ userId: oid }),
+      this.connection.collection('health_observations').deleteMany({ userId: oid }),
+      this.connection.collection('ai_execution_records').deleteMany({ userId: oid }),
     ]);
     const res = await this.userModel.deleteOne({ _id: oid });
     if (res.deletedCount === 0) {

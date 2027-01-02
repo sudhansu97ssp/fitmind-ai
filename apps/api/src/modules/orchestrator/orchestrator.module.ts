@@ -13,10 +13,10 @@ import {
   Query,
   Module,
 } from '@nestjs/common';
-import { InjectModel, MongooseModule, Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { InjectConnection, InjectModel, MongooseModule, Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { createHash } from 'crypto';
-import { HydratedDocument, Model, SchemaTypes, Types } from 'mongoose';
+import { type Connection, HydratedDocument, Model, SchemaTypes, Types } from 'mongoose';
 import {
   orchestratorAiResponseSchema,
   recommendationFeedbackSchema,
@@ -35,8 +35,7 @@ import { User, UserDocument } from '../users/schemas/user.schema';
 import { WaterModule, WaterService } from '../water/water.module';
 import { WeightModule } from '../weight/weight.module';
 import { WeightService } from '../weight/weight.service';
-
-const ORCHESTRATOR_PROMPT_VERSION = 'orchestrator.v1';
+import { AiCoreModule, PromptRegistryService } from '../ai-core/ai-core.module';
 
 @Schema({ collection: 'ai_recommendations', timestamps: true })
 export class AiRecommendation {
@@ -141,10 +140,12 @@ export class DailyHealthOrchestratorService {
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
     @InjectModel(HealthProfile.name)
     private readonly profileModel: Model<HealthProfileDocument>,
+    @InjectConnection() private readonly connection: Connection,
     private readonly calcService: HealthCalculationService,
     private readonly weightService: WeightService,
     private readonly foodService: FoodService,
     private readonly waterService: WaterService,
+    private readonly promptRegistry: PromptRegistryService,
     @Inject(AI_PROVIDER) private readonly aiProvider: AiProvider,
   ) {}
 
@@ -189,18 +190,37 @@ export class DailyHealthOrchestratorService {
 
     const dateLocal = localDate(new Date(), profile.timezone ?? 'Asia/Kolkata');
 
-    // Deterministic data fetch & gap detection
-    const [weightSummary, foodDaily, waterSummary] = await Promise.all([
+    // Deterministic cross-module data fetch & gap detection (all live collections!)
+    const start7d = localDate(new Date(Date.now() - 6 * 86400000), profile.timezone ?? 'Asia/Kolkata');
+    const [
+      weightSummary,
+      foodDaily,
+      waterSummary,
+      activities,
+      workouts,
+      sleeps,
+      habitLogsToday,
+      totalHabits,
+      latestRecovery,
+      latestMetricsCount,
+    ] = await Promise.all([
       this.weightService.getSummary(userId),
       this.foodService.getDailyLogs(userId, dateLocal),
       this.waterService.getSummary(userId, dateLocal),
+      this.connection.collection('activity_logs').find({ userId: oid, dateLocal: { $gte: start7d } }).toArray(),
+      this.connection.collection('workouts').find({ userId: oid, dateLocal: { $gte: start7d } }).toArray(),
+      this.connection.collection('sleep_logs').find({ userId: oid, dateLocal: { $gte: start7d } }).toArray(),
+      this.connection.collection('habit_logs').countDocuments({ userId: oid, dateLocal }),
+      this.connection.collection('habits').countDocuments({ userId: oid }),
+      this.connection.collection('recovery_assessments').find({ userId: oid }).sort({ generatedAt: -1 }).limit(1).toArray(),
+      this.connection.collection('health_observations').countDocuments({ userId: oid }),
     ]);
 
     const calc = this.calcService.calculate({
       dateOfBirth: profile.dateOfBirth,
       biologicalSex: profile.biologicalSex,
       heightCm: profile.heightCm,
-      currentWeightKg: profile.currentWeightKg,
+      currentWeightKg: weightSummary.currentWeightKg ?? profile.currentWeightKg,
       targetWeightKg: profile.targetWeightKg,
       activityLevel: profile.activityLevel,
       goals: profile.goals,
@@ -208,11 +228,21 @@ export class DailyHealthOrchestratorService {
       healthConsiderations: profile.healthConsiderations,
     });
 
+    const todaySteps = activities
+      .filter((a) => String(a.dateLocal) === dateLocal)
+      .reduce((s, a) => s + Number(a.steps ?? 0), 0);
+    const avgSleepHours7d = sleeps.length
+      ? Math.round((sleeps.reduce((s, sl) => s + Number(sl.durationMin ?? 0), 0) / sleeps.length / 60) * 10) / 10
+      : null;
+    const completedWorkouts7d = workouts.filter((w) => w.status === 'completed').length;
+
     const dataGaps: string[] = [];
     if (weightSummary.entriesCount === 0) dataGaps.push('No weight logs recorded yet.');
     if (foodDaily.logs.length === 0) dataGaps.push('No food entries logged today.');
     if (waterSummary.consumedMl === 0) dataGaps.push('No water logged today.');
-    dataGaps.push('Sleep, steps, and workout modules arrive in Milestone 7.');
+    if (activities.length === 0) dataGaps.push('No steps or activity logged in the past 7 days.');
+    if (sleeps.length === 0) dataGaps.push('No sleep logs recorded in the past 7 days.');
+    if (workouts.length === 0) dataGaps.push('No workouts recorded in the past 7 days.');
 
     const payloadSnapshot = {
       dateLocal,
@@ -226,6 +256,12 @@ export class DailyHealthOrchestratorService {
       todayProteinG: foodDaily.totals.proteinG,
       todayWaterMl: waterSummary.consumedMl,
       waterTargetMl: waterSummary.dailyTargetMl,
+      todaySteps: activities.some((a) => String(a.dateLocal) === dateLocal) ? todaySteps : null,
+      avgSleepHours7d,
+      completedWorkouts7d,
+      habitsCompletedToday: totalHabits > 0 ? `${habitLogsToday}/${totalHabits}` : null,
+      recoveryBalance: latestRecovery[0]?.trainingBalanceLabel ?? null,
+      trackedHealthMetricsCount: latestMetricsCount,
       weightKg: weightSummary.currentWeightKg,
       targetWeightKg: weightSummary.targetWeightKg,
       plateauStatus: weightSummary.plateau.status,
@@ -248,16 +284,12 @@ export class DailyHealthOrchestratorService {
       return toDto(existingSame, true);
     }
 
+    const prompt = this.promptRegistry.getSystemInstruction('orchestrator.daily');
     const aiRes = await this.aiProvider.generateStructured({
       userId,
       feature: 'daily_orchestrator',
-      promptVersion: ORCHESTRATOR_PROMPT_VERSION,
-      systemInstruction: `You are FitMind AI's Daily Health Orchestrator.
-Rules:
-1. Return strictly valid JSON matching the exact schema.
-2. NEVER diagnose diseases or prescribe medical treatments.
-3. Ground every recommendation in the user's deterministic targets and real logged data.
-4. Explicitly respect allergies and dietary preferences. Prefer Indian/Odisha foods if preferred.`,
+      promptVersion: prompt.version,
+      systemInstruction: prompt.systemInstruction,
       userPrompt: `Build today's realistic, encouraging Daily Health Action Plan using this anonymized data:
 ${JSON.stringify(payloadSnapshot)}
 
@@ -422,6 +454,7 @@ export class OrchestratorController {
     WeightModule,
     FoodModule,
     WaterModule,
+    AiCoreModule,
     MongooseModule.forFeature([
       { name: AiRecommendation.name, schema: AiRecommendationSchema },
     ]),

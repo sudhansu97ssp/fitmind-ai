@@ -10,9 +10,9 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Model, Types } from 'mongoose';
+import { type Connection, Model, Types } from 'mongoose';
 import {
   customCalorieAdjustmentSchema,
   healthProfileSchema,
@@ -78,9 +78,41 @@ export class HealthProfileService {
     @InjectModel(HealthCalculationSnapshot.name)
     private readonly snapshotModel: Model<HealthCalculationSnapshotDocument>,
     @InjectModel(User.name) private readonly userModel: Model<UserDocument>,
+    @InjectConnection() private readonly connection: Connection,
     private readonly calcService: HealthCalculationService,
     private readonly audit: AuditService,
   ) {}
+
+  private async getLatestBodyInputs(userId: string) {
+    const oid = new Types.ObjectId(userId);
+    const [latestWeight, latestMeasurement] = await Promise.all([
+      this.connection
+        .collection('weight_logs')
+        .find({ userId: oid })
+        .sort({ loggedAt: -1 })
+        .limit(1)
+        .toArray(),
+      this.connection
+        .collection('body_measurements')
+        .find({ userId: oid })
+        .sort({ recordedAt: -1 })
+        .limit(1)
+        .toArray(),
+    ]);
+    const w = latestWeight[0] ? Number(latestWeight[0].weightKg) : undefined;
+    const m = latestMeasurement[0];
+    return {
+      latestWeightKg: Number.isFinite(w) ? w : undefined,
+      measurements: m
+        ? {
+            waistCm: m.waistCm != null ? Number(m.waistCm) : undefined,
+            neckCm: m.neckCm != null ? Number(m.neckCm) : undefined,
+            hipCm: m.hipCm != null ? Number(m.hipCm) : undefined,
+            bodyFatPct: m.bodyFatPct != null ? Number(m.bodyFatPct) : undefined,
+          }
+        : undefined,
+    };
+  }
 
   async getProfile(userId: string): Promise<HealthProfileDto | null> {
     const doc = await this.profileModel.findOne({
@@ -190,17 +222,19 @@ export class HealthProfileService {
       return this.computeAndStoreSnapshot(userId, profile, targetCaloriesOverride);
     }
 
+    const live = await this.getLatestBodyInputs(userId);
     return this.calcService.calculate({
       dateOfBirth: profile.dateOfBirth,
       biologicalSex: profile.biologicalSex,
       heightCm: profile.heightCm,
-      currentWeightKg: profile.currentWeightKg,
+      currentWeightKg: live.latestWeightKg ?? profile.currentWeightKg,
       targetWeightKg: profile.targetWeightKg,
       activityLevel: profile.activityLevel,
       goals: profile.goals,
       pregnancyOrNursing: profile.pregnancyOrNursing,
       healthConsiderations: profile.healthConsiderations,
       targetCaloriesOverride,
+      measurements: live.measurements,
     });
   }
 
@@ -233,17 +267,19 @@ export class HealthProfileService {
     profile: HealthProfileDocument,
     targetCaloriesOverride?: number | null,
   ): Promise<HealthCalculationResult> {
+    const live = await this.getLatestBodyInputs(userId);
     const result = this.calcService.calculate({
       dateOfBirth: profile.dateOfBirth,
       biologicalSex: profile.biologicalSex,
       heightCm: profile.heightCm,
-      currentWeightKg: profile.currentWeightKg,
+      currentWeightKg: live.latestWeightKg ?? profile.currentWeightKg,
       targetWeightKg: profile.targetWeightKg,
       activityLevel: profile.activityLevel,
       goals: profile.goals,
       pregnancyOrNursing: profile.pregnancyOrNursing,
       healthConsiderations: profile.healthConsiderations,
       targetCaloriesOverride,
+      measurements: live.measurements,
     });
 
     await this.snapshotModel.create({

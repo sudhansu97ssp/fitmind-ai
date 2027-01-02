@@ -39,6 +39,19 @@ export interface MacroTargets {
   fatPct: number;
 }
 
+export interface BodyCompositionEstimate {
+  bodyFatPct: number;
+  bodyFatMethod: 'user_reported' | 'us_navy_tape' | 'deurenberg_bmi';
+  fatMassKg: number;
+  leanBodyMassKg: number;
+  estimatedSkeletalMuscleKg: number;
+  muscleToFatRatio: number | null;
+  estimatedBoneMassKg: number;
+  estimatedMetabolicAgeYears: number;
+  uncertaintyNote: string;
+  disclaimer: string;
+}
+
 export interface HealthCalculationResult {
   version: string;
   calculatedAt: string;
@@ -77,6 +90,7 @@ export interface HealthCalculationResult {
     guidanceNote: string;
   };
   macros: MacroTargets;
+  bodyComposition?: BodyCompositionEstimate;
   safetyFlags: SafetyFlag[];
 }
 

@@ -104,4 +104,39 @@ describe('HealthCalculationService (Deterministic Unit Tests)', () => {
     expect(result.safetyFlags.some((f) => f.code === 'SEX_NEUTRAL_BMR_ESTIMATE')).toBe(true);
     expect(result.safetyFlags.some((f) => f.code === 'MEDICAL_CONSIDERATIONS')).toBe(true);
   });
+
+  it('computes honest body composition estimates (Deurenberg BMI & US Navy tape upgrade)', () => {
+    const bmiEst = service.calculate({
+      dateOfBirth: '1995-01-01',
+      biologicalSex: 'male',
+      heightCm: 178,
+      currentWeightKg: 82,
+      targetWeightKg: 75,
+      activityLevel: 'moderately_active',
+      goals: ['weight_loss'],
+      now: fixedNow,
+    });
+    expect(bmiEst.bodyComposition?.bodyFatMethod).toBe('deurenberg_bmi');
+    expect(bmiEst.bodyComposition!.leanBodyMassKg + bmiEst.bodyComposition!.fatMassKg).toBeCloseTo(82, 0);
+    expect(bmiEst.bodyComposition!.estimatedSkeletalMuscleKg).toBeGreaterThan(25);
+    expect(bmiEst.bodyComposition!.estimatedBoneMassKg).toBeGreaterThan(2);
+    expect(bmiEst.bodyComposition!.muscleToFatRatio).toBeGreaterThan(0);
+    expect(bmiEst.bodyComposition!.estimatedMetabolicAgeYears).toBeGreaterThanOrEqual(18);
+    expect(bmiEst.bodyComposition!.disclaimer).toMatch(/not clinical DEXA/i);
+
+    const tapeEst = service.calculate({
+      dateOfBirth: '1995-01-01',
+      biologicalSex: 'male',
+      heightCm: 178,
+      currentWeightKg: 82,
+      targetWeightKg: 75,
+      activityLevel: 'moderately_active',
+      goals: ['weight_loss'],
+      measurements: { waistCm: 90, neckCm: 39 },
+      now: fixedNow,
+    });
+    expect(tapeEst.bodyComposition?.bodyFatMethod).toBe('us_navy_tape');
+    expect(tapeEst.bodyComposition!.bodyFatPct).toBeGreaterThan(8);
+    expect(tapeEst.bodyComposition!.bodyFatPct).toBeLessThan(35);
+  });
 });

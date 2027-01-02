@@ -12,6 +12,8 @@ import {
   MenuItem,
   Stack,
   Switch,
+  Tab,
+  Tabs,
   TextField,
   Typography,
   alpha,
@@ -24,12 +26,13 @@ import {
   ShoppingCartOutlined,
 } from '@mui/icons-material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import type {
   ApiSuccessResponse,
   BudgetLevel,
   CuisinePreference,
+  DietDurationDays,
   MealPlanDto,
   PlannedVsActualDto,
 } from '@fitmind/shared';
@@ -38,18 +41,28 @@ import { apiClient, getApiErrorMessage } from '../../lib/api';
 import { useAuthStore } from '../../stores/auth.store';
 import { useUiStore } from '../../stores/ui.store';
 
+const DURATION_CHOICES: Array<{ value: DietDurationDays; label: string }> = [
+  { value: 1, label: '1 Day (Daily)' },
+  { value: 7, label: '7 Days (1 Week)' },
+  { value: 15, label: '15 Days (2 Weeks)' },
+  { value: 30, label: '30 Days (1 Month)' },
+  { value: 60, label: '60 Days (2 Months)' },
+  { value: 90, label: '90 Days (3 Months)' },
+];
+
 export function DietPlannerPage() {
   const theme = useTheme();
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const showToast = useUiStore((s) => s.showToast);
 
-  const [type, setType] = useState<'daily' | 'weekly'>('daily');
+  const [durationDays, setDurationDays] = useState<DietDurationDays>(7);
   const [cuisine, setCuisine] = useState<CuisinePreference>('odisha');
   const [budgetLevel, setBudgetLevel] = useState<BudgetLevel>('moderate');
   const [highProteinFocus, setHighProteinFocus] = useState(true);
   const [ingredientsText, setIngredientsText] = useState('');
   const [genError, setGenError] = useState<string | null>(null);
+  const [selectedWeek, setSelectedWeek] = useState(1);
 
   const statusQuery = useQuery({
     queryKey: ['diet-ai-status'],
@@ -73,7 +86,8 @@ export function DietPlannerPage() {
     mutationFn: async () =>
       (
         await apiClient.post<ApiSuccessResponse<MealPlanDto>>('/api/v1/diet/plans/generate', {
-          type,
+          type: durationDays === 1 ? 'daily' : 'weekly',
+          durationDays,
           cuisines: [cuisine],
           budgetLevel,
           highProteinFocus,
@@ -83,11 +97,12 @@ export function DietPlannerPage() {
             .filter(Boolean),
         })
       ).data.data,
-    onSuccess: () => {
+    onSuccess: (plan) => {
       setGenError(null);
+      setSelectedWeek(1);
       queryClient.invalidateQueries({ queryKey: ['diet-plans'] });
       queryClient.invalidateQueries({ queryKey: ['diet-compare'] });
-      showToast('AI meal plan generated & validated!', 'success');
+      showToast(`${plan.planHorizonLabel} meal plan generated!`, 'success');
     },
     onError: (err) => setGenError(getApiErrorMessage(err, 'Unable to generate meal plan')),
   });
@@ -101,7 +116,7 @@ export function DietPlannerPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['diet-plans'] });
       queryClient.invalidateQueries({ queryKey: ['diet-compare'] });
-      showToast('Meal regenerated!', 'success');
+      showToast('Meal swapped!', 'success');
     },
     onError: (err) => showToast(getApiErrorMessage(err), 'error'),
   });
@@ -117,17 +132,32 @@ export function DietPlannerPage() {
 
   const activePlan = plansQuery.data?.[0];
 
+  useEffect(() => {
+    setSelectedWeek(1);
+  }, [activePlan?.id]);
+
+  const totalWeeks = useMemo(
+    () => (activePlan ? Math.max(1, Math.ceil(activePlan.days.length / 7)) : 1),
+    [activePlan],
+  );
+
+  const visibleDays = useMemo(() => {
+    if (!activePlan) return [];
+    const startIdx = (selectedWeek - 1) * 7;
+    return activePlan.days.slice(startIdx, startIdx + 7);
+  }, [activePlan, selectedWeek]);
+
   return (
     <Box>
       <PageHeader
         title="AI Diet Planner"
-        subtitle="Personalized daily and weekly Indian/Odisha meal plans powered by Google Gemini, grounded in your real profile and calorie targets."
+        subtitle="Personalized meal plans from 1 day up to 3 months (90 days), grounded in your profile, allergies, cuisine, and daily calorie targets."
         badge={
           <Chip
             size="small"
             color={statusQuery.data?.configured ? 'primary' : 'warning'}
             variant="outlined"
-            label={statusQuery.data?.configured ? 'Gemini Ready' : 'AI Key Missing'}
+            label={statusQuery.data?.configured ? 'AI Ready' : 'Setup Required'}
           />
         }
       />
@@ -142,13 +172,13 @@ export function DietPlannerPage() {
             </Button>
           }
         >
-          AI processing consent is turned off. Enable it in <strong>Settings → AI & Privacy Consents</strong> before generating plans.
+          AI processing consent is turned off. Enable it in <strong>Settings → AI &amp; Privacy Consents</strong> before generating plans.
         </Alert>
       )}
 
       {/* Generator Card */}
       <Card sx={{ mb: 3 }}>
-        <CardContent sx={{ p: 3 }}>
+        <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
           <Typography variant="h6" sx={{ mb: 2 }}>
             Generate Personalized Plan
           </Typography>
@@ -158,20 +188,23 @@ export function DietPlannerPage() {
             </Alert>
           )}
           <Grid container spacing={2} alignItems="center">
-            <Grid item xs={12} sm={3}>
+            <Grid item xs={12} sm={6} md={3}>
               <TextField
                 select
-                label="Duration"
+                label="Plan duration"
                 fullWidth
                 size="small"
-                value={type}
-                onChange={(e) => setType(e.target.value as 'daily' | 'weekly')}
+                value={durationDays}
+                onChange={(e) => setDurationDays(Number(e.target.value) as DietDurationDays)}
               >
-                <MenuItem value="daily">Daily (1 day)</MenuItem>
-                <MenuItem value="weekly">Weekly (7 days)</MenuItem>
+                {DURATION_CHOICES.map((opt) => (
+                  <MenuItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </MenuItem>
+                ))}
               </TextField>
             </Grid>
-            <Grid item xs={12} sm={3}>
+            <Grid item xs={12} sm={6} md={3}>
               <TextField
                 select
                 label="Primary cuisine"
@@ -187,7 +220,7 @@ export function DietPlannerPage() {
                 <MenuItem value="mediterranean">Mediterranean</MenuItem>
               </TextField>
             </Grid>
-            <Grid item xs={12} sm={3}>
+            <Grid item xs={12} sm={6} md={3}>
               <TextField
                 select
                 label="Budget"
@@ -201,7 +234,7 @@ export function DietPlannerPage() {
                 <MenuItem value="flexible">Flexible</MenuItem>
               </TextField>
             </Grid>
-            <Grid item xs={12} sm={3}>
+            <Grid item xs={12} sm={6} md={3}>
               <FormControlLabel
                 control={
                   <Switch
@@ -212,7 +245,7 @@ export function DietPlannerPage() {
                 label="High protein"
               />
             </Grid>
-            <Grid item xs={12} sm={9}>
+            <Grid item xs={12} md={9}>
               <TextField
                 label="Available ingredients (optional, comma separated)"
                 placeholder="e.g. moong dal, paneer, spinach, rice, curd"
@@ -222,7 +255,7 @@ export function DietPlannerPage() {
                 onChange={(e) => setIngredientsText(e.target.value)}
               />
             </Grid>
-            <Grid item xs={12} sm={3}>
+            <Grid item xs={12} md={3}>
               <Button
                 variant="contained"
                 fullWidth
@@ -235,19 +268,30 @@ export function DietPlannerPage() {
                 }
                 disabled={generateMutation.isPending || !user?.consents.aiProcessing}
                 onClick={() => generateMutation.mutate()}
+                sx={{ height: 40 }}
               >
                 {generateMutation.isPending ? 'Generating…' : 'Generate plan'}
               </Button>
             </Grid>
           </Grid>
+          {durationDays > 7 && (
+            <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1.5 }}>
+              Multi-week plans ({durationDays} days) create a varied 7-day master cycle and rotate it cleanly across weeks so grocery prep stays practical and every meal can still be swapped individually.
+            </Typography>
+          )}
         </CardContent>
       </Card>
 
       {/* Planned vs Actual */}
       {activePlan && compareQuery.data && (
         <Card sx={{ mb: 3 }}>
-          <CardContent sx={{ p: 2.5 }}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={2}>
+          <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              justifyContent="space-between"
+              alignItems={{ xs: 'flex-start', sm: 'center' }}
+              spacing={1.5}
+            >
               <Box>
                 <Typography variant="subtitle2">Planned vs. Actual Today</Typography>
                 <Typography variant="body2" color="text.secondary" className="tabular-nums">
@@ -255,12 +299,10 @@ export function DietPlannerPage() {
                   Protein: <strong>{compareQuery.data.actualProteinG}g</strong> / {compareQuery.data.plannedProteinG}g
                 </Typography>
               </Box>
-              <Chip
-                size="small"
-                variant="outlined"
-                color="secondary"
-                label={`Model: ${activePlan.modelVersion} · ${activePlan.promptVersion}`}
-              />
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                <Chip size="small" color="primary" label={activePlan.planHorizonLabel || `${activePlan.days.length} Days`} />
+                <Chip size="small" variant="outlined" label={`${activePlan.dietaryPreference.replace('_', ' ')}`} />
+              </Stack>
             </Stack>
           </CardContent>
         </Card>
@@ -268,33 +310,62 @@ export function DietPlannerPage() {
 
       {/* Active Plan */}
       {activePlan ? (
-        <Stack spacing={3}>
-          <Card>
-            <CardContent sx={{ p: 3 }}>
-              <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 2 }}>
-                <Box>
-                  <Typography variant="h5">{activePlan.title}</Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-                    {activePlan.summary}
-                  </Typography>
-                </Box>
-                <Button
-                  color="error"
-                  size="small"
-                  startIcon={<DeleteOutlineOutlined fontSize="small" />}
-                  onClick={() => deleteMutation.mutate(activePlan.id)}
+        <Card>
+          <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              justifyContent="space-between"
+              alignItems={{ xs: 'flex-start', sm: 'flex-start' }}
+              spacing={1.5}
+              sx={{ mb: 2 }}
+            >
+              <Box>
+                <Typography variant="h5">{activePlan.title}</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                  {activePlan.summary}
+                </Typography>
+              </Box>
+              <Button
+                color="error"
+                size="small"
+                startIcon={<DeleteOutlineOutlined fontSize="small" />}
+                onClick={() => deleteMutation.mutate(activePlan.id)}
+              >
+                Delete
+              </Button>
+            </Stack>
+
+            <Alert severity="info" sx={{ mb: 2.5 }}>
+              {activePlan.nutritionDisclaimer}
+            </Alert>
+
+            {totalWeeks > 1 && (
+              <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 2.5 }}>
+                <Tabs
+                  value={selectedWeek}
+                  onChange={(_, v) => setSelectedWeek(v as number)}
+                  variant="scrollable"
+                  scrollButtons="auto"
                 >
-                  Delete
-                </Button>
-              </Stack>
+                  {Array.from({ length: totalWeeks }, (_, idx) => {
+                    const wk = idx + 1;
+                    const startD = idx * 7 + 1;
+                    const endD = Math.min(activePlan.days.length, wk * 7);
+                    return <Tab key={wk} value={wk} label={`Week ${wk} (D${startD}–D${endD})`} />;
+                  })}
+                </Tabs>
+              </Box>
+            )}
 
-              <Alert severity="info" sx={{ mb: 2.5 }}>
-                {activePlan.nutritionDisclaimer}
-              </Alert>
-
-              {activePlan.days.map((day) => (
-                <Box key={day.dayNumber} sx={{ mb: 3 }}>
-                  <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1.5 }}>
+            <Stack spacing={3}>
+              {visibleDays.map((day) => (
+                <Box key={day.dayNumber}>
+                  <Stack
+                    direction="row"
+                    justifyContent="space-between"
+                    alignItems="center"
+                    sx={{ mb: 1.5 }}
+                  >
                     <Typography variant="h6">{day.dayLabel}</Typography>
                     <Typography variant="caption" color="text.secondary" className="tabular-nums">
                       ~{day.totalCalories} kcal · ~{day.totalProteinG}g protein
@@ -311,11 +382,11 @@ export function DietPlannerPage() {
                             height: '100%',
                           }}
                         >
-                          <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
-                            <Box>
+                          <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
+                            <Box sx={{ minWidth: 0 }}>
                               <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mb: 0.5 }}>
                                 <Chip size="small" label={meal.mealType} color="primary" />
-                                <Chip size="small" variant="outlined" label="AI Estimated" />
+                                <Chip size="small" variant="outlined" label="Estimated" />
                               </Stack>
                               <Typography variant="subtitle1" fontWeight={700}>
                                 {meal.name}
@@ -359,32 +430,32 @@ export function DietPlannerPage() {
                   </Grid>
                 </Box>
               ))}
+            </Stack>
 
-              {activePlan.groceryList.length > 0 && (
-                <>
-                  <Divider sx={{ my: 2.5 }} />
-                  <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
-                    <ShoppingCartOutlined color="primary" fontSize="small" />
-                    <Typography variant="h6">Generated Grocery List</Typography>
-                  </Stack>
-                  <Stack direction="row" flexWrap="wrap" gap={1}>
-                    {activePlan.groceryList.map((g, i) => (
-                      <Chip
-                        key={`${g.item}-${i}`}
-                        label={`${g.item} — ${g.quantity} (${g.category})`}
-                        variant="outlined"
-                        sx={{ bgcolor: alpha(theme.palette.primary.main, 0.04) }}
-                      />
-                    ))}
-                  </Stack>
-                </>
-              )}
-            </CardContent>
-          </Card>
-        </Stack>
+            {activePlan.groceryList.length > 0 && (
+              <>
+                <Divider sx={{ my: 3 }} />
+                <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.5 }}>
+                  <ShoppingCartOutlined color="primary" fontSize="small" />
+                  <Typography variant="h6">Weekly Grocery List</Typography>
+                </Stack>
+                <Stack direction="row" flexWrap="wrap" gap={1}>
+                  {activePlan.groceryList.map((g, i) => (
+                    <Chip
+                      key={`${g.item}-${i}`}
+                      label={`${g.item} — ${g.quantity} (${g.category})`}
+                      variant="outlined"
+                      sx={{ bgcolor: alpha(theme.palette.primary.main, 0.04) }}
+                    />
+                  ))}
+                </Stack>
+              </>
+            )}
+          </CardContent>
+        </Card>
       ) : (
         <Alert severity="info">
-          No meal plans saved yet. Enable AI consent and click <strong>Generate plan</strong> to create your first real Gemini-powered meal plan.
+          No meal plans saved yet. Enable AI consent and choose a duration (1 day up to 3 months) to generate your first personalized meal plan.
         </Alert>
       )}
     </Box>

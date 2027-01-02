@@ -792,10 +792,10 @@ export function AppShell() {
           sx={{
             flex: 1,
             width: '100%',
-            maxWidth: 1280,
+            maxWidth: 1320,
             mx: 'auto',
-            px: { xs: 1.75, sm: 3, md: 4 },
-            pt: { xs: 2.5, md: 4 },
+            px: { xs: 2, sm: 3, md: 4 },
+            pt: { xs: 2.5, md: 3.5 },
             pb: { xs: 11, lg: 4 },
           }}
         >

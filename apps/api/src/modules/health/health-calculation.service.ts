@@ -4,6 +4,7 @@ import {
   type ActivityLevel,
   type BiologicalSex,
   type BmiCategory,
+  type BodyCompositionEstimate,
   type HealthCalculationResult,
   type HealthGoal,
   type SafetyFlag,
@@ -31,6 +32,12 @@ export interface CalculateHealthMetricsInput {
   pregnancyOrNursing?: boolean;
   healthConsiderations?: string[];
   targetCaloriesOverride?: number | null;
+  measurements?: {
+    waistCm?: number;
+    neckCm?: number;
+    hipCm?: number;
+    bodyFatPct?: number;
+  };
   now?: Date;
 }
 
@@ -109,6 +116,109 @@ export class HealthCalculationService {
     return {
       valueKcal: Math.round(base - 78),
       formula: 'Mifflin-St Jeor (Neutral midpoint estimate)',
+    };
+  }
+
+  /**
+   * Deterministic body composition & metabolic age estimates.
+   * Explicitly labeled as formula estimates (NOT clinical DEXA/BIA scans).
+   */
+  calculateBodyComposition(params: {
+    weightKg: number;
+    heightCm: number;
+    ageYears: number;
+    sex: BiologicalSex;
+    bmiValue: number;
+    bmrKcal: number;
+    measurements?: CalculateHealthMetricsInput['measurements'];
+  }): BodyCompositionEstimate {
+    const { weightKg, heightCm, ageYears, sex, bmiValue, bmrKcal, measurements } = params;
+    const isMale = sex === 'male';
+    const isFemale = sex === 'female';
+
+    let bodyFatPct: number;
+    let bodyFatMethod: BodyCompositionEstimate['bodyFatMethod'];
+    let uncertaintyNote: string;
+
+    if (typeof measurements?.bodyFatPct === 'number' && measurements.bodyFatPct >= 3 && measurements.bodyFatPct <= 65) {
+      bodyFatPct = Math.round(measurements.bodyFatPct * 10) / 10;
+      bodyFatMethod = 'user_reported';
+      uncertaintyNote = 'Using your logged body fat measurement directly.';
+    } else if (
+      typeof measurements?.waistCm === 'number' &&
+      typeof measurements?.neckCm === 'number' &&
+      isMale &&
+      measurements.waistCm > measurements.neckCm
+    ) {
+      // US Navy circumference formula (Male, cm)
+      const val =
+        495 /
+          (1.0324 -
+            0.19077 * Math.log10(measurements.waistCm - measurements.neckCm) +
+            0.15456 * Math.log10(heightCm)) -
+        450;
+      bodyFatPct = Math.round(Math.min(60, Math.max(4, val)) * 10) / 10;
+      bodyFatMethod = 'us_navy_tape';
+      uncertaintyNote = 'US Navy tape formula estimate (+/- 3-4% typical margin).';
+    } else if (
+      typeof measurements?.waistCm === 'number' &&
+      typeof measurements?.neckCm === 'number' &&
+      typeof measurements?.hipCm === 'number' &&
+      isFemale &&
+      measurements.waistCm + measurements.hipCm > measurements.neckCm
+    ) {
+      // US Navy circumference formula (Female, cm)
+      const val =
+        495 /
+          (1.29579 -
+            0.35004 * Math.log10(measurements.waistCm + measurements.hipCm - measurements.neckCm) +
+            0.221 * Math.log10(heightCm)) -
+        450;
+      bodyFatPct = Math.round(Math.min(60, Math.max(10, val)) * 10) / 10;
+      bodyFatMethod = 'us_navy_tape';
+      uncertaintyNote = 'US Navy tape formula estimate (+/- 3-4% typical margin).';
+    } else {
+      // Deurenberg BMI-based population equation
+      const sexFactor = isMale ? 1 : isFemale ? 0 : 0.5;
+      const val = 1.2 * bmiValue + 0.23 * ageYears - 10.8 * sexFactor - 5.4;
+      bodyFatPct = Math.round(Math.min(60, Math.max(6, val)) * 10) / 10;
+      bodyFatMethod = 'deurenberg_bmi';
+      uncertaintyNote = 'BMI-based Deurenberg estimate (+/- 4-5%). Log waist/neck/hip tape measurements for better accuracy.';
+    }
+
+    const fatMassKg = Math.round(((weightKg * bodyFatPct) / 100) * 10) / 10;
+    const leanBodyMassKg = Math.round(Math.max(1, weightKg - fatMassKg) * 10) / 10;
+    // Reference skeletal muscle share of fat-free mass (Janssen et al. broad adult reference range)
+    const muscleShare = isMale ? 0.54 : isFemale ? 0.48 : 0.51;
+    const estimatedSkeletalMuscleKg = Math.round(leanBodyMassKg * muscleShare * 10) / 10;
+    const muscleToFatRatio = fatMassKg > 0.5 ? Math.round((estimatedSkeletalMuscleKg / fatMassKg) * 100) / 100 : null;
+    // Broad adult reference bone mineral mass heuristic (~4.5% male / ~4.0% female of LBM — NOT bone density!)
+    const boneShare = isMale ? 0.045 : isFemale ? 0.04 : 0.0425;
+    const estimatedBoneMassKg = Math.round(leanBodyMassKg * boneShare * 10) / 10;
+
+    // Metabolic age estimate: compare user's BMR vs reference Mifflin-St Jeor BMR adjusted for healthy BMI weight
+    const heightM = heightCm / 100;
+    const refHealthyWeight = 22.0 * heightM * heightM;
+    const sexOffset = isMale ? 5 : isFemale ? -161 : -78;
+    const expectedBmrAtSameAge = 10 * refHealthyWeight + 6.25 * heightCm - 5 * ageYears + sexOffset;
+    const deltaBmr = expectedBmrAtSameAge - bmrKcal;
+    // Approximate metabolic age offset (gentle wellness heuristic, clamped safely to [18, 90])
+    const bodyFatNorm = isMale ? 19 : isFemale ? 27 : 23;
+    const ageOffset = Math.round((bodyFatPct - bodyFatNorm) * 0.45 + deltaBmr / 140);
+    const estimatedMetabolicAgeYears = Math.min(90, Math.max(18, Math.round(ageYears + ageOffset)));
+
+    return {
+      bodyFatPct,
+      bodyFatMethod,
+      fatMassKg,
+      leanBodyMassKg,
+      estimatedSkeletalMuscleKg,
+      muscleToFatRatio,
+      estimatedBoneMassKg,
+      estimatedMetabolicAgeYears,
+      uncertaintyNote,
+      disclaimer:
+        'Body fat %, skeletal muscle, bone mass, and metabolic age are formula-based wellness estimates — not clinical DEXA, BIA, or bone-density scan measurements.',
     };
   }
 
@@ -263,6 +373,16 @@ export class HealthCalculationService {
 
     const totalMacroKcal = Math.max(1, proteinG * 4 + carbsG * 4 + fatG * 9);
 
+    const bodyComposition = this.calculateBodyComposition({
+      weightKg: input.currentWeightKg,
+      heightCm: input.heightCm,
+      ageYears,
+      sex: input.biologicalSex,
+      bmiValue: bmi.value,
+      bmrKcal: bmr.valueKcal,
+      measurements: input.measurements,
+    });
+
     return {
       version: HEALTH_CALC_VERSION,
       calculatedAt: now.toISOString(),
@@ -299,6 +419,7 @@ export class HealthCalculationService {
         carbsPct: Math.round(((carbsG * 4) / totalMacroKcal) * 100),
         fatPct: Math.round(((fatG * 9) / totalMacroKcal) * 100),
       },
+      bodyComposition,
       safetyFlags,
     };
   }

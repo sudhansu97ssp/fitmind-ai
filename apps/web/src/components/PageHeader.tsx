@@ -15,7 +15,7 @@ export function PageHeader({ title, subtitle, action, badge }: PageHeaderProps) 
       justifyContent="space-between"
       alignItems={{ xs: 'flex-start', sm: 'center' }}
       spacing={2}
-      sx={{ mb: 3.5 }}
+      sx={{ mb: { xs: 2.5, sm: 3 } }}
     >
       <Box>
         <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 0.5 }}>

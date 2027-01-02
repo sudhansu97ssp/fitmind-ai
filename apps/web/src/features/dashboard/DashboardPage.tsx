@@ -15,6 +15,7 @@ import {
 } from '@mui/material';
 import {
   ArrowForwardOutlined,
+  FavoriteBorderOutlined,
   LocalFireDepartmentOutlined,
   MonitorWeightOutlined,
   PersonOutlineOutlined,
@@ -25,7 +26,16 @@ import { useQuery } from '@tanstack/react-query';
 import { Link as RouterLink } from 'react-router-dom';
 import {
   Area,
-  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ComposedChart,
+  Legend,
+  Line,
+  Pie,
+  PieChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip as RechartsTooltip,
   XAxis,
@@ -43,6 +53,26 @@ import { PageHeader } from '../../components/PageHeader';
 import { apiClient } from '../../lib/api';
 import { useAuthStore } from '../../stores/auth.store';
 import { useUiStore } from '../../stores/ui.store';
+
+interface WeeklyAnalytics {
+  daily: Array<{
+    dateLocal: string;
+    calories: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+    waterMl: number;
+    steps: number;
+    sleepMin: number;
+    weightKg: number | null;
+  }>;
+}
+
+const METHOD_LABEL: Record<string, string> = {
+  user_reported: 'Logged',
+  us_navy_tape: 'Tape Est.',
+  deurenberg_bmi: 'BMI Est.',
+};
 
 export function DashboardPage() {
   const theme = useTheme();
@@ -74,22 +104,73 @@ export function DashboardPage() {
   });
 
   const foodQuery = useQuery({
-    queryKey: ['food-daily'],
+    queryKey: ['food-logs'],
     queryFn: async () =>
       (await apiClient.get<ApiSuccessResponse<DailyNutritionTotalsDto>>('/api/v1/food/logs')).data
         .data,
   });
 
   const waterQuery = useQuery({
-    queryKey: ['water-summary'],
+    queryKey: ['water-logs'],
     queryFn: async () =>
-      (await apiClient.get<ApiSuccessResponse<WaterSummaryDto>>('/api/v1/water/summary')).data
+      (await apiClient.get<ApiSuccessResponse<WaterSummaryDto>>('/api/v1/water/logs')).data.data,
+  });
+
+  const weeklyQuery = useQuery({
+    queryKey: ['analytics-weekly-dashboard'],
+    queryFn: async () =>
+      (await apiClient.get<ApiSuccessResponse<WeeklyAnalytics>>('/api/v1/analytics/weekly')).data
         .data,
   });
 
   const profile = profileQuery.data;
   const calc = calcQuery.data;
   const weight = weightQuery.data;
+  const comp = calc?.bodyComposition;
+
+  const actualTotals = foodQuery.data?.totals;
+  const actualMacroKcal = Math.max(
+    1,
+    (actualTotals?.proteinG ?? 0) * 4 +
+      (actualTotals?.carbsG ?? 0) * 4 +
+      (actualTotals?.fatG ?? 0) * 9,
+  );
+  const macroComparisonData = calc
+    ? [
+        {
+          macro: 'Protein',
+          targetPct: calc.macros.proteinPct,
+          actualPct: actualTotals?.calories ? Math.round(((actualTotals.proteinG * 4) / actualMacroKcal) * 100) : 0,
+        },
+        {
+          macro: 'Carbs',
+          targetPct: calc.macros.carbsPct,
+          actualPct: actualTotals?.calories ? Math.round(((actualTotals.carbsG * 4) / actualMacroKcal) * 100) : 0,
+        },
+        {
+          macro: 'Fats',
+          targetPct: calc.macros.fatPct,
+          actualPct: actualTotals?.calories ? Math.round(((actualTotals.fatG * 9) / actualMacroKcal) * 100) : 0,
+        },
+      ]
+    : [];
+
+  const bodyPieData = comp
+    ? [
+        { name: 'Fat Mass (est.)', value: comp.fatMassKg, color: '#F59E0B' },
+        {
+          name: 'Skeletal Muscle (est.)',
+          value: comp.estimatedSkeletalMuscleKg,
+          color: theme.palette.primary.main,
+        },
+        {
+          name: 'Other Lean Tissue',
+          value: Math.max(0.5, Number((comp.leanBodyMassKg - comp.estimatedSkeletalMuscleKg - comp.estimatedBoneMassKg).toFixed(1))),
+          color: theme.palette.secondary.main,
+        },
+        { name: 'Bone Mass Ref. (est.)', value: comp.estimatedBoneMassKg, color: '#64748B' },
+      ]
+    : [];
 
   const handleResendVerification = async () => {
     try {
@@ -99,7 +180,7 @@ export function DashboardPage() {
       showToast(
         res.data.data.emailSent
           ? 'Verification email sent!'
-          : 'Email provider is not yet configured on this server.',
+          : 'Email delivery is not configured on this server yet.',
         res.data.data.emailSent ? 'success' : 'warning',
       );
     } catch {
@@ -111,7 +192,7 @@ export function DashboardPage() {
     <Box>
       <PageHeader
         title={`Welcome, ${user?.name?.split(' ')[0] ?? 'there'}`}
-        subtitle="Your personal health overview, powered by your logged data."
+        subtitle="Your personal health overview, live comparisons, and estimated body composition based on your latest logged data."
         action={
           <Button
             component={RouterLink}
@@ -124,7 +205,7 @@ export function DashboardPage() {
         }
       />
 
-      <Stack spacing={2.5}>
+      <Stack spacing={3}>
         {!user?.emailVerified && (
           <Alert
             severity="info"
@@ -134,7 +215,7 @@ export function DashboardPage() {
               </Button>
             }
           >
-            Your email is unverified. Live email delivery requires configuring <code>RESEND_API_KEY</code>.
+            Your email is unverified. Live email delivery is not enabled on this server yet.
           </Alert>
         )}
 
@@ -147,15 +228,15 @@ export function DashboardPage() {
               </Button>
             }
           >
-            Complete onboarding to unlock deterministic BMI, Mifflin-St Jeor BMR, TDEE, and safe macro targets.
+            Complete onboarding to unlock BMI, BMR, TDEE, body composition estimates, and comparison charts.
           </Alert>
         )}
 
-        {/* Deterministic KPI Cards */}
+        {/* Primary KPI Row */}
         <Grid container spacing={2.5}>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid item xs={12} sm={6} lg={3}>
             <Card sx={{ height: '100%' }}>
-              <CardContent sx={{ p: 2.75 }}>
+              <CardContent sx={{ p: { xs: 2.25, sm: 2.75 } }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
                   <Typography variant="overline" color="text.secondary" fontWeight={700}>
                     BMI
@@ -174,17 +255,15 @@ export function DashboardPage() {
                     </Typography>
                   </>
                 ) : (
-                  <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>
-                    —
-                  </Typography>
+                  <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>—</Typography>
                 )}
               </CardContent>
             </Card>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid item xs={12} sm={6} lg={3}>
             <Card sx={{ height: '100%' }}>
-              <CardContent sx={{ p: 2.75 }}>
+              <CardContent sx={{ p: { xs: 2.25, sm: 2.75 } }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
                   <Typography variant="overline" color="text.secondary" fontWeight={700}>
                     Daily Target
@@ -197,26 +276,22 @@ export function DashboardPage() {
                   <>
                     <Typography variant="h4" className="tabular-nums" sx={{ mt: 0.5 }}>
                       {calc.calories.targetKcal}
-                      <Typography component="span" variant="body2" color="text.secondary">
-                        {' '}kcal
-                      </Typography>
+                      <Typography component="span" variant="body2" color="text.secondary"> kcal</Typography>
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
                       TDEE {calc.tdee.valueKcal} · BMR {calc.bmr.valueKcal}
                     </Typography>
                   </>
                 ) : (
-                  <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>
-                    —
-                  </Typography>
+                  <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>—</Typography>
                 )}
               </CardContent>
             </Card>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid item xs={12} sm={6} lg={3}>
             <Card sx={{ height: '100%' }}>
-              <CardContent sx={{ p: 2.75 }}>
+              <CardContent sx={{ p: { xs: 2.25, sm: 2.75 } }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
                   <Typography variant="overline" color="text.secondary" fontWeight={700}>
                     Protein Target
@@ -229,26 +304,22 @@ export function DashboardPage() {
                   <>
                     <Typography variant="h4" className="tabular-nums" sx={{ mt: 0.5 }}>
                       {calc.macros.proteinG}
-                      <Typography component="span" variant="body2" color="text.secondary">
-                        {' '}g
-                      </Typography>
+                      <Typography component="span" variant="body2" color="text.secondary"> g</Typography>
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      C {calc.macros.carbsG}g · F {calc.macros.fatG}g · Fibre {calc.macros.fiberG}g
+                      C {calc.macros.carbsPct}% · F {calc.macros.fatPct}% · Fibre {calc.macros.fiberG}g
                     </Typography>
                   </>
                 ) : (
-                  <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>
-                    —
-                  </Typography>
+                  <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>—</Typography>
                 )}
               </CardContent>
             </Card>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid item xs={12} sm={6} lg={3}>
             <Card sx={{ height: '100%' }}>
-              <CardContent sx={{ p: 2.75 }}>
+              <CardContent sx={{ p: { xs: 2.25, sm: 2.75 } }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
                   <Typography variant="overline" color="text.secondary" fontWeight={700}>
                     Weight Progress
@@ -261,9 +332,7 @@ export function DashboardPage() {
                   <>
                     <Typography variant="h4" className="tabular-nums" sx={{ mt: 0.5 }}>
                       {weight.currentWeightKg}
-                      <Typography component="span" variant="body2" color="text.secondary">
-                        {' '}kg
-                      </Typography>
+                      <Typography component="span" variant="body2" color="text.secondary"> kg</Typography>
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
                       Target {weight.targetWeightKg ?? '—'} kg
@@ -271,27 +340,110 @@ export function DashboardPage() {
                     </Typography>
                   </>
                 ) : (
-                  <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>
-                    —
-                  </Typography>
+                  <Typography variant="h6" color="text.secondary" sx={{ mt: 1 }}>—</Typography>
                 )}
               </CardContent>
             </Card>
           </Grid>
         </Grid>
 
-        {/* Trend Sparkline + Quick Actions */}
+        {/* Body Composition & Metabolic Estimate Panel */}
+        {comp && (
+          <Card>
+            <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
+              <Stack
+                direction={{ xs: 'column', sm: 'row' }}
+                justifyContent="space-between"
+                alignItems={{ xs: 'flex-start', sm: 'center' }}
+                spacing={1}
+                sx={{ mb: 2 }}
+              >
+                <Stack direction="row" spacing={1} alignItems="center">
+                  <FavoriteBorderOutlined color="primary" fontSize="small" />
+                  <Typography variant="h6">Body Composition &amp; Metabolic Estimates</Typography>
+                </Stack>
+                <Chip
+                  size="small"
+                  variant="outlined"
+                  color="primary"
+                  label={`${METHOD_LABEL[comp.bodyFatMethod] ?? 'Formula Est.'} · Based on ${calc.inputs.weightKg} kg`}
+                />
+              </Stack>
+
+              <Grid container spacing={2}>
+                {[
+                  {
+                    label: 'Body Fat %',
+                    val: `${comp.bodyFatPct}%`,
+                    hint: `${comp.fatMassKg} kg fat mass`,
+                  },
+                  {
+                    label: 'Lean Body Mass',
+                    val: `${comp.leanBodyMassKg} kg`,
+                    hint: 'Fat-free mass est.',
+                  },
+                  {
+                    label: 'Skeletal Muscle',
+                    val: `${comp.estimatedSkeletalMuscleKg} kg`,
+                    hint: comp.muscleToFatRatio != null ? `Muscle : Fat ${comp.muscleToFatRatio}:1` : 'Estimate',
+                  },
+                  {
+                    label: 'Bone Mass Ref.',
+                    val: `${comp.estimatedBoneMassKg} kg`,
+                    hint: 'Broad frame ref. (not density)',
+                  },
+                  {
+                    label: 'Metabolic Age',
+                    val: `${comp.estimatedMetabolicAgeYears} yrs`,
+                    hint: `Chronological: ${calc.inputs.ageYears} yrs`,
+                  },
+                  {
+                    label: 'Macro Split Target',
+                    val: `${calc.macros.proteinPct}/${calc.macros.carbsPct}/${calc.macros.fatPct}%`,
+                    hint: 'Protein / Carbs / Fat',
+                  },
+                ].map((m) => (
+                  <Grid item xs={6} sm={4} md={2} key={m.label}>
+                    <Box
+                      sx={{
+                        p: 1.75,
+                        borderRadius: 2.5,
+                        height: '100%',
+                        bgcolor: alpha(theme.palette.primary.main, 0.04),
+                        border: `1px solid ${theme.palette.divider}`,
+                      }}
+                    >
+                      <Typography variant="caption" color="text.secondary" fontWeight={700} display="block" sx={{ fontSize: '0.67rem', textTransform: 'uppercase' }}>
+                        {m.label}
+                      </Typography>
+                      <Typography variant="h6" className="tabular-nums" sx={{ mt: 0.35 }}>
+                        {m.val}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem' }}>
+                        {m.hint}
+                      </Typography>
+                    </Box>
+                  </Grid>
+                ))}
+              </Grid>
+
+              <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1.75 }}>
+                {comp.uncertaintyNote} {comp.disclaimer}
+              </Typography>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Today Progress Strip */}
         <Grid container spacing={2.5}>
           <Grid item xs={12} md={4}>
-            <Card>
-              <CardContent sx={{ p: 2.5 }}>
+            <Card sx={{ height: '100%' }}>
+              <CardContent sx={{ p: { xs: 2.25, sm: 2.5 } }}>
                 <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
                   <Typography variant="overline" color="text.secondary" fontWeight={700}>
                     Today&apos;s Calories
                   </Typography>
-                  <Button component={RouterLink} to="/app/food" size="small">
-                    Log
-                  </Button>
+                  <Button component={RouterLink} to="/app/food" size="small">Log</Button>
                 </Stack>
                 <Typography variant="h5" className="tabular-nums">
                   {foodQuery.data?.totals.calories ?? 0}{' '}
@@ -301,29 +453,20 @@ export function DashboardPage() {
                 </Typography>
                 <LinearProgress
                   variant="determinate"
-                  value={Math.min(
-                    100,
-                    Math.round(
-                      ((foodQuery.data?.totals.calories ?? 0) /
-                        Math.max(1, calc?.calories.targetKcal ?? 2000)) *
-                        100,
-                    ),
-                  )}
+                  value={Math.min(100, Math.round(((foodQuery.data?.totals.calories ?? 0) / Math.max(1, calc?.calories.targetKcal ?? 2000)) * 100))}
                   sx={{ height: 7, borderRadius: 999, mt: 1.25 }}
                 />
               </CardContent>
             </Card>
           </Grid>
           <Grid item xs={12} md={4}>
-            <Card>
-              <CardContent sx={{ p: 2.5 }}>
+            <Card sx={{ height: '100%' }}>
+              <CardContent sx={{ p: { xs: 2.25, sm: 2.5 } }}>
                 <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
                   <Typography variant="overline" color="text.secondary" fontWeight={700}>
                     Today&apos;s Protein
                   </Typography>
-                  <Button component={RouterLink} to="/app/diet" size="small">
-                    Plan
-                  </Button>
+                  <Button component={RouterLink} to="/app/diet" size="small">Plan</Button>
                 </Stack>
                 <Typography variant="h5" className="tabular-nums">
                   {foodQuery.data?.totals.proteinG ?? 0}{' '}
@@ -334,29 +477,20 @@ export function DashboardPage() {
                 <LinearProgress
                   variant="determinate"
                   color="secondary"
-                  value={Math.min(
-                    100,
-                    Math.round(
-                      ((foodQuery.data?.totals.proteinG ?? 0) /
-                        Math.max(1, calc?.macros.proteinG ?? 100)) *
-                        100,
-                    ),
-                  )}
+                  value={Math.min(100, Math.round(((foodQuery.data?.totals.proteinG ?? 0) / Math.max(1, calc?.macros.proteinG ?? 100)) * 100))}
                   sx={{ height: 7, borderRadius: 999, mt: 1.25 }}
                 />
               </CardContent>
             </Card>
           </Grid>
           <Grid item xs={12} md={4}>
-            <Card>
-              <CardContent sx={{ p: 2.5 }}>
+            <Card sx={{ height: '100%' }}>
+              <CardContent sx={{ p: { xs: 2.25, sm: 2.5 } }}>
                 <Stack direction="row" justifyContent="space-between" sx={{ mb: 1 }}>
                   <Typography variant="overline" color="text.secondary" fontWeight={700}>
                     Today&apos;s Water
                   </Typography>
-                  <Button component={RouterLink} to="/app/water" size="small">
-                    Add
-                  </Button>
+                  <Button component={RouterLink} to="/app/water" size="small">Add</Button>
                 </Stack>
                 <Typography variant="h5" className="tabular-nums">
                   {((waterQuery.data?.consumedMl ?? 0) / 1000).toFixed(2)}{' '}
@@ -375,33 +509,33 @@ export function DashboardPage() {
           </Grid>
         </Grid>
 
+        {/* Analytics Comparison Charts Row 1 */}
         <Grid container spacing={2.5}>
-          <Grid item xs={12} md={7}>
+          <Grid item xs={12} lg={7}>
             <Card sx={{ height: '100%' }}>
-              <CardContent sx={{ p: 3 }}>
+              <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
                   <Box>
-                    <Typography variant="h6">Weight Rolling Trend</Typography>
+                    <Typography variant="h6">Weight vs. Target Trend</Typography>
                     <Typography variant="caption" color="text.secondary">
                       {weight?.plateau.message}
                     </Typography>
                   </Box>
-                  <Button component={RouterLink} to="/app/weight" size="small">
-                    Open tracker
-                  </Button>
+                  <Button component={RouterLink} to="/app/weight" size="small">Open tracker</Button>
                 </Stack>
                 {weight?.trend?.length ? (
-                  <Box sx={{ width: '100%', height: 220 }}>
+                  <Box sx={{ width: '100%', height: 260 }}>
                     <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={weight.trend.slice(-21)}>
+                      <ComposedChart data={weight.trend.slice(-30)}>
                         <defs>
                           <linearGradient id="fmGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor={theme.palette.primary.main} stopOpacity={0.3} />
+                            <stop offset="5%" stopColor={theme.palette.primary.main} stopOpacity={0.28} />
                             <stop offset="95%" stopColor={theme.palette.primary.main} stopOpacity={0} />
                           </linearGradient>
                         </defs>
+                        <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} />
                         <XAxis dataKey="dateLocal" stroke={theme.palette.text.secondary} fontSize={11} />
-                        <YAxis domain={['auto', 'auto']} stroke={theme.palette.text.secondary} fontSize={11} />
+                        <YAxis domain={['auto', 'auto']} stroke={theme.palette.text.secondary} fontSize={11} unit=" kg" />
                         <RechartsTooltip
                           contentStyle={{
                             backgroundColor: theme.palette.background.paper,
@@ -409,96 +543,172 @@ export function DashboardPage() {
                             borderRadius: 10,
                           }}
                         />
-                        <Area
-                          type="monotone"
-                          dataKey="movingAvg7d"
-                          name="7d avg (kg)"
-                          stroke={theme.palette.primary.main}
-                          strokeWidth={2.5}
-                          fill="url(#fmGrad)"
-                        />
-                      </AreaChart>
+                        <Legend />
+                        <Area type="monotone" dataKey="movingAvg7d" name="7d avg (kg)" stroke={theme.palette.primary.main} strokeWidth={2.5} fill="url(#fmGrad)" />
+                        <Line type="monotone" dataKey="weightKg" name="Logged (kg)" stroke={theme.palette.secondary.main} dot={{ r: 3 }} strokeWidth={1.5} />
+                        {weight.targetWeightKg != null && (
+                          <ReferenceLine y={weight.targetWeightKg} stroke="#F59E0B" strokeDasharray="5 4" label={{ value: `Goal ${weight.targetWeightKg} kg`, fill: '#F59E0B', fontSize: 11 }} />
+                        )}
+                      </ComposedChart>
                     </ResponsiveContainer>
                   </Box>
                 ) : (
                   <Alert severity="info">
-                    No weight logs yet. Log your first entry in <strong>Weight Tracker</strong> to visualize your trend.
+                    No weight logs yet. Log your first entry in <strong>Weight Tracker</strong> to visualize your trend vs. goal.
                   </Alert>
                 )}
               </CardContent>
             </Card>
           </Grid>
 
-          <Grid item xs={12} md={5}>
+          <Grid item xs={12} lg={5}>
             <Card sx={{ height: '100%' }}>
-              <CardContent sx={{ p: 3 }}>
-                <Typography variant="h6" sx={{ mb: 2 }}>
-                  Quick Actions & Macro Split
+              <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
+                <Typography variant="h6" sx={{ mb: 0.5 }}>Estimated Body Composition</Typography>
+                <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
+                  Formula estimate breakdown in kg (not a DEXA scan)
                 </Typography>
-                {calc && (
-                  <Stack spacing={1.25} sx={{ mb: 3 }}>
-                    {[
-                      { label: 'Protein', pct: calc.macros.proteinPct, g: calc.macros.proteinG, color: 'primary' as const },
-                      { label: 'Carbs', pct: calc.macros.carbsPct, g: calc.macros.carbsG, color: 'secondary' as const },
-                      { label: 'Fats', pct: calc.macros.fatPct, g: calc.macros.fatG, color: 'warning' as const },
-                    ].map((m) => (
-                      <Box key={m.label}>
-                        <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.4 }}>
-                          <Typography variant="caption" fontWeight={600}>
-                            {m.label}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary" className="tabular-nums">
-                            {m.g}g ({m.pct}%)
-                          </Typography>
-                        </Stack>
-                        <LinearProgress
-                          variant="determinate"
-                          value={Math.min(100, m.pct)}
-                          color={m.color}
-                          sx={{ height: 6, borderRadius: 999 }}
-                        />
-                      </Box>
-                    ))}
-                  </Stack>
+                {bodyPieData.length > 0 ? (
+                  <Box sx={{ width: '100%', height: 245 }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={bodyPieData}
+                          dataKey="value"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={56}
+                          outerRadius={86}
+                          paddingAngle={3}
+                        >
+                          {bodyPieData.map((entry) => (
+                            <Cell key={entry.name} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <RechartsTooltip formatter={(v) => `${v} kg`} />
+                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </Box>
+                ) : (
+                  <Alert severity="info">Complete your profile to see your estimated composition breakdown.</Alert>
                 )}
-                <Stack spacing={1.25}>
-                  {[
-                    { to: '/app/weight', icon: <ScaleOutlined color="primary" />, title: 'Weight & Body Tracker', desc: 'Logs, plateau analysis & measurements' },
-                    { to: '/app/daily-plan', icon: <PersonOutlineOutlined color="secondary" />, title: 'AI Daily Health Plan', desc: 'Orchestrated daily action plan & safety checks' },
-                    { to: '/app/coach', icon: <SettingsOutlined color="action" />, title: 'AI Health Coach', desc: 'Context-aware Gemini chat with history' },
-                  ].map((action) => (
-                    <Box
-                      key={action.to}
-                      component={RouterLink}
-                      to={action.to}
-                      sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 1.5,
-                        p: 1.5,
-                        borderRadius: 2.5,
-                        textDecoration: 'none',
-                        color: 'inherit',
-                        border: `1px solid ${theme.palette.divider}`,
-                        '&:hover': {
-                          borderColor: 'primary.main',
-                          bgcolor: alpha(theme.palette.primary.main, 0.04),
-                        },
-                      }}
-                    >
-                      {action.icon}
-                      <Box>
-                        <Typography variant="subtitle2">{action.title}</Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          {action.desc}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  ))}
-                </Stack>
               </CardContent>
             </Card>
           </Grid>
+        </Grid>
+
+        {/* Analytics Comparison Charts Row 2 */}
+        <Grid container spacing={2.5}>
+          <Grid item xs={12} lg={7}>
+            <Card sx={{ height: '100%' }}>
+              <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
+                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
+                  <Box>
+                    <Typography variant="h6">7-Day Calories: Logged vs. Target</Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Daily intake compared against your safe target line
+                    </Typography>
+                  </Box>
+                  <Button component={RouterLink} to="/app/reports" size="small">Reports</Button>
+                </Stack>
+                <Box sx={{ width: '100%', height: 250 }}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={weeklyQuery.data?.daily ?? []}>
+                      <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} />
+                      <XAxis dataKey="dateLocal" stroke={theme.palette.text.secondary} fontSize={11} />
+                      <YAxis stroke={theme.palette.text.secondary} fontSize={11} />
+                      <RechartsTooltip
+                        contentStyle={{
+                          backgroundColor: theme.palette.background.paper,
+                          borderColor: theme.palette.divider,
+                          borderRadius: 10,
+                        }}
+                      />
+                      <Bar dataKey="calories" name="Logged kcal" fill={theme.palette.primary.main} radius={[6, 6, 0, 0]} />
+                      {calc?.calories.targetKcal && (
+                        <ReferenceLine y={calc.calories.targetKcal} stroke={theme.palette.secondary.main} strokeDasharray="4 4" label={{ value: `Target ${calc.calories.targetKcal}`, fill: theme.palette.secondary.main, fontSize: 11 }} />
+                      )}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+
+          <Grid item xs={12} lg={5}>
+            <Card sx={{ height: '100%' }}>
+              <CardContent sx={{ p: { xs: 2.25, sm: 3 } }}>
+                <Typography variant="h6" sx={{ mb: 0.5 }}>Macro %: Target vs. Today</Typography>
+                <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
+                  Compare planned vs. logged Protein %, Carbs %, and Fat %
+                </Typography>
+                {macroComparisonData.length > 0 ? (
+                  <Box sx={{ width: '100%', height: 245 }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={macroComparisonData}>
+                        <CartesianGrid strokeDasharray="3 3" stroke={theme.palette.divider} />
+                        <XAxis dataKey="macro" stroke={theme.palette.text.secondary} fontSize={11} />
+                        <YAxis stroke={theme.palette.text.secondary} fontSize={11} unit="%" />
+                        <RechartsTooltip
+                          contentStyle={{
+                            backgroundColor: theme.palette.background.paper,
+                            borderColor: theme.palette.divider,
+                            borderRadius: 10,
+                          }}
+                        />
+                        <Legend />
+                        <Bar dataKey="targetPct" name="Target %" fill={theme.palette.secondary.main} radius={[5, 5, 0, 0]} />
+                        <Bar dataKey="actualPct" name="Logged %" fill={theme.palette.primary.main} radius={[5, 5, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </Box>
+                ) : (
+                  <Alert severity="info">Complete onboarding to compare your macro split.</Alert>
+                )}
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
+
+        {/* Quick Actions */}
+        <Grid container spacing={2}>
+          {[
+            { to: '/app/weight', icon: <ScaleOutlined color="primary" />, title: 'Weight & Body Tracker', desc: 'Daily logs, tape measurements & plateau check' },
+            { to: '/app/daily-plan', icon: <PersonOutlineOutlined color="secondary" />, title: 'AI Daily Health Plan', desc: 'Orchestrated daily action plan & safety checks' },
+            { to: '/app/coach', icon: <SettingsOutlined color="action" />, title: 'AI Health Coach', desc: 'Context-aware health chat with history' },
+          ].map((action) => (
+            <Grid item xs={12} md={4} key={action.to}>
+              <Box
+                component={RouterLink}
+                to={action.to}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1.5,
+                  p: 2,
+                  borderRadius: 3,
+                  height: '100%',
+                  textDecoration: 'none',
+                  color: 'inherit',
+                  bgcolor: 'background.paper',
+                  border: `1px solid ${theme.palette.divider}`,
+                  transition: 'all 160ms ease',
+                  '&:hover': {
+                    borderColor: 'primary.main',
+                    bgcolor: alpha(theme.palette.primary.main, 0.04),
+                  },
+                }}
+              >
+                {action.icon}
+                <Box>
+                  <Typography variant="subtitle2" fontWeight={700}>{action.title}</Typography>
+                  <Typography variant="caption" color="text.secondary">{action.desc}</Typography>
+                </Box>
+              </Box>
+            </Grid>
+          ))}
         </Grid>
 
         {calc && calc.safetyFlags.length > 0 && (

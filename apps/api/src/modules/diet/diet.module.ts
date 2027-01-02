@@ -63,6 +63,12 @@ export class MealPlan {
   @Prop({ type: String, enum: ['daily', 'weekly'], required: true })
   type: 'daily' | 'weekly';
 
+  @Prop({ default: 1 })
+  durationDays: number;
+
+  @Prop({ default: '1 Day Plan' })
+  planHorizonLabel: string;
+
   @Prop({ required: true })
   targetCalories: number;
 
@@ -135,12 +141,52 @@ function enrichDays(
   });
 }
 
+function horizonLabel(days: number): string {
+  if (days === 1) return '1 Day';
+  if (days === 7) return '7 Days (1 Week)';
+  if (days === 15) return '15 Days (2 Weeks)';
+  if (days === 30) return '30 Days (1 Month)';
+  if (days === 60) return '60 Days (2 Months)';
+  if (days === 90) return '90 Days (3 Months)';
+  return `${days} Days`;
+}
+
+function expandDaysToDuration(
+  templateDays: MealPlanDto['days'],
+  durationDays: number,
+): MealPlanDto['days'] {
+  if (templateDays.length === 0) return [];
+  if (durationDays <= templateDays.length) {
+    return templateDays.slice(0, durationDays);
+  }
+  const expanded: MealPlanDto['days'] = [];
+  for (let d = 1; d <= durationDays; d += 1) {
+    const weekNum = Math.ceil(d / 7);
+    const cycleOffset = (weekNum - 1) * 2; // shift day order gently across weeks for variety
+    const sourceDay = templateDays[(d - 1 + cycleOffset) % templateDays.length];
+    expanded.push({
+      dayNumber: d,
+      dayLabel: `Week ${weekNum} · Day ${d}`,
+      totalCalories: sourceDay.totalCalories,
+      totalProteinG: sourceDay.totalProteinG,
+      meals: sourceDay.meals.map((m) => ({
+        ...m,
+        id: randomUUID(),
+      })),
+    });
+  }
+  return expanded;
+}
+
 function toDto(doc: MealPlanDocument): MealPlanDto {
+  const daysCount = doc.durationDays ?? doc.days?.length ?? (doc.type === 'weekly' ? 7 : 1);
   return {
     id: doc._id.toString(),
     title: doc.title,
     summary: doc.summary,
     type: doc.type,
+    durationDays: daysCount,
+    planHorizonLabel: doc.planHorizonLabel ?? horizonLabel(daysCount),
     targetCalories: doc.targetCalories,
     dietaryPreference: doc.dietaryPreference,
     cuisines: doc.cuisines,
@@ -224,7 +270,10 @@ export class DietService {
     const dietPref = input.dietaryPreference ?? profile.dietaryPreference;
     const cuisines =
       input.cuisines?.length ? input.cuisines : profile.preferredCuisines;
-    const dayCount = input.type === 'weekly' ? 7 : 1;
+    const durationDays = input.durationDays ?? (input.type === 'weekly' ? 7 : 1);
+    const resolvedType: 'daily' | 'weekly' = durationDays === 1 ? 'daily' : 'weekly';
+    const aiDayCount = durationDays === 1 ? 1 : 7; // generate a rich 7-day master cycle and rotate cleanly for 15/30/60/90d
+    const label = horizonLabel(durationDays);
 
     const systemInstruction = `You are FitMind AI's nutrition planner.
 Rules:
@@ -234,7 +283,7 @@ Rules:
 4. Emphasize practical, home-cooked regional Indian foods (especially Odisha cuisine like Dalma, Pakhala, Santula, Saga Bhaja, Chhatua/Sattu, Machha Besara when requested).
 5. All macro/calorie numbers are practical home-cooked estimates, not clinical lab claims.`;
 
-    const userPrompt = `Create a ${dayCount}-day (${input.type}) personalized meal plan in strict JSON.
+    const userPrompt = `Create a ${aiDayCount}-day master meal cycle for a ${label} personalized plan in strict JSON.
 User context (anonymized):
 - Goal: ${calc.inputs.primaryGoal}
 - Target calories/day: ${calc.calories.targetKcal} kcal
@@ -253,7 +302,7 @@ Return JSON with exact keys:
   "summary": string,
   "days": [
     {
-      "dayNumber": 1..${dayCount},
+      "dayNumber": 1..${aiDayCount},
       "dayLabel": string (e.g. "Day 1"),
       "meals": [
         {
@@ -282,7 +331,7 @@ Return JSON with exact keys:
       systemInstruction,
       userPrompt,
       schema: mealPlanAiResponseSchema,
-      tier: input.type === 'weekly' ? 'pro' : 'fast',
+      tier: resolvedType === 'weekly' ? 'pro' : 'fast',
       temperature: 0.4,
     });
 
@@ -291,22 +340,30 @@ Return JSON with exact keys:
       { $set: { status: 'saved' } },
     );
 
+    const enrichedTemplate = enrichDays(aiRes.data.days);
+    const expandedDays = expandDaysToDuration(enrichedTemplate, durationDays);
+
     const doc = await this.planModel.create({
       userId: oid,
-      title: aiRes.data.title,
-      summary: aiRes.data.summary,
-      type: input.type,
+      title: durationDays > 7 ? `${aiRes.data.title} (${label})` : aiRes.data.title,
+      summary:
+        durationDays > 7
+          ? `${aiRes.data.summary} Scheduled across ${durationDays} days by rotating your personalized 7-day cycle for sustainable variety and easy weekly grocery prep.`
+          : aiRes.data.summary,
+      type: resolvedType,
+      durationDays,
+      planHorizonLabel: label,
       targetCalories: calc.calories.targetKcal,
       dietaryPreference: dietPref,
       cuisines,
       budgetLevel: input.budgetLevel,
       highProteinFocus: input.highProteinFocus,
-      days: enrichDays(aiRes.data.days),
+      days: expandedDays,
       groceryList: aiRes.data.groceryList,
       modelVersion: aiRes.model,
       promptVersion: aiRes.promptVersion,
       status: 'active',
-      schemaVersion: 1,
+      schemaVersion: 2,
     });
 
     return toDto(doc);

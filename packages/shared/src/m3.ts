@@ -154,8 +154,18 @@ export interface WaterSummaryDto {
 export const BudgetLevelEnum = z.enum(['low', 'moderate', 'flexible']);
 export type BudgetLevel = z.infer<typeof BudgetLevelEnum>;
 
+export const DIET_DURATION_OPTIONS = [1, 7, 15, 30, 60, 90] as const;
+export type DietDurationDays = (typeof DIET_DURATION_OPTIONS)[number];
+
 export const generateMealPlanSchema = z.object({
   type: z.enum(['daily', 'weekly']).default('daily'),
+  durationDays: z
+    .number()
+    .int()
+    .refine((v) => (DIET_DURATION_OPTIONS as readonly number[]).includes(v), {
+      message: 'Duration must be 1, 7, 15, 30, 60, or 90 days',
+    })
+    .optional(),
   dietaryPreference: DietaryPreferenceEnum.optional(),
   cuisines: z.array(CuisinePreferenceEnum).max(6).optional(),
   budgetLevel: BudgetLevelEnum.default('moderate'),
@@ -205,7 +215,7 @@ export const mealPlanAiResponseSchema = z.object({
 export type MealPlanAiResponse = z.infer<typeof mealPlanAiResponseSchema>;
 
 export const regenerateMealSchema = z.object({
-  dayNumber: z.number().int().min(1).max(7),
+  dayNumber: z.number().int().min(1).max(90),
   mealIndex: z.number().int().min(0).max(8),
   preferenceNote: z.string().trim().max(240).optional(),
 });
@@ -223,6 +233,8 @@ export interface MealPlanDto {
   title: string;
   summary: string;
   type: 'daily' | 'weekly';
+  durationDays: number;
+  planHorizonLabel: string;
   targetCalories: number;
   dietaryPreference: string;
   cuisines: string[];

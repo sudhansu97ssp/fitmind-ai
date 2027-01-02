@@ -85,7 +85,7 @@ describe('FitMind AI M8 API (Reports, CSV/PDF Exports & Admin RBAC)', () => {
       .get('/api/v1/reports/export/csv?days=7')
       .set('Authorization', `Bearer ${userToken}`)
       .expect(200);
-    expect(csvRes.text).toContain('date,calories_kcal,protein_g,water_ml');
+    expect(csvRes.text).toContain('date,calories_kcal,protein_g,carbs_g,fat_g,water_ml');
 
     const pdfRes = await request(app.getHttpServer())
       .get('/api/v1/reports/export/pdf?days=7')
@@ -99,6 +99,12 @@ describe('FitMind AI M8 API (Reports, CSV/PDF Exports & Admin RBAC)', () => {
       .expect(200);
     const pdfText = (pdfRes.body as Buffer).toString('utf8');
     expect(pdfText.startsWith('%PDF-1.4')).toBe(true);
+    expect(pdfText).toContain('/Count 2'); // multi-page executive summary + detailed tables
+    expect(pdfText).toContain('Regular User');
+    expect(pdfText).toContain('MEMBER PROFILE');
+    expect(pdfText).toContain('DAILY HEALTH LOG BREAKDOWN');
+    expect(pdfText).toContain('DATA INTEGRITY');
+    expect(pdfText).toContain('Page 1 of 2');
     expect(pdfText).toContain('%%EOF');
   });
 
